@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Scorecard de Obligaciones</title>
+    <style>
+        .container { padding: 25px; }
+        h1 { color: #00c7be; margin-bottom: 10px; }
+        .controls { display: flex; align-items: center; gap: 20px; margin-bottom: 20px; }
+        #scorecard-container {
+            margin-top: 10px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            overflow-x: auto; /* Permite scroll horizontal */
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+            white-space: nowrap;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px 10px;
+            text-align: center;
+        }
+        th {
+            background-color: #f2f2f2;
+            position: sticky; /* Fija las cabeceras */
+            top: 0;
+            z-index: 2;
+        }
+        .cliente-col {
+            position: sticky; /* Fija la columna de clientes */
+            left: 0;
+            background-color: #f8f8f8;
+            z-index: 1;
+            text-align: left;
+            font-weight: bold;
+            min-width: 250px;
+        }
+        .notas-col {
+            position: sticky;
+            left: 250px; /* Ancho de la columna de cliente */
+            background-color: #f8f8f8;
+            z-index: 1;
+            min-width: 200px;
+        }
+        .notas-col textarea {
+            width: 100%;
+            min-height: 50px;
+            border: 1px solid #ccc;
+        }
+        .status-cell {
+            font-size: 1.5em;
+            cursor: pointer;
+        }
+        .no-obligacion {
+            font-size: 0.9em;
+            font-weight: bold;
+            color: #999;
+            cursor: not-allowed;
+        }
+        .main-title { display: flex; align-items: center; }
+        .main-title .logo {
+            height: 68px; /* 70% más grande */
+            margin-right: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="main-title">
+            <img src="assets/logo.jpg" alt="Logo" class="logo">
+            <h1>Scorecard de Obligaciones Fiscales</h1>
+        </div>
+
+        <div class="controls">
+            <label for="select-ano">Año:</label>
+            <select id="select-ano"></select>
+        </div>
+        <p id="status-message" style="font-weight: bold;"></p>
+        <div id="scorecard-container">
+            <p>Cargando datos de clientes y estado de acuses...</p>
+        </div>
+    </div>
+    <input type="file" id="acuse-file-input" accept=".pdf" style="display: none;">
+    <script>
+        let USER_ROLE = null;
+        let USER_ID = null;
+
+        const container = document.getElementById('scorecard-container');
+        const selectAno = document.getElementById('select-ano');
+        const fileInput = document.getElementById('acuse-file-input');
+        const statusMessage = document.getElementById('status-message');
+
+        const MESES = [
+            { num: '01', abbr: 'ENE' }, { num: '02', abbr: 'FEB' }, { num: '03', abbr: 'MAR' },
+            { num: '04', abbr: 'ABR' }, { num: '05', abbr: 'MAY' }, { num: '06', abbr: 'JUN' },
+            { num: '07', abbr: 'JUL' }, { num: '08', abbr: 'AGO' }, { num: '09', abbr: 'SEP' },
+            { num: '10', abbr: 'OCT' }, { num: '11', abbr: 'NOV' }, { num: '12', abbr: 'DIC' }
+        ];
+
+        async function construirScorecard() {
+            container.innerHTML = '<p>Cargando datos...</p>';
+            try {
+                const ano = selectAno.value;
+                const { success, clientes, acusesMap, message } = await window.api.obtenerDatosScorecard({ userRole: USER_ROLE, userId: USER_ID, ano });
+
+                if (!success) {
+                    throw new Error(message);
+                }
+
+                if (clientes.length === 0) {
+                    container.innerHTML = '<p>No hay clientes asignados para mostrar.</p>';
+                    return;
+                }
+
+                let tableHTML = '<table>';
+                // Cabecera
+                let headerHTML = '<thead><tr><th class="cliente-col">Cliente</th><th class="notas-col">Notas</th>';
+                MESES.forEach(mes => {
+                    headerHTML += `<th colspan="2">${mes.abbr}</th>`;
+                });
+                headerHTML += '</tr><tr><th class="cliente-col" style="top: 37px;"></th><th class="notas-col" style="top: 37px;"></th>'; // Celdas vacías para alinear
+                MESES.forEach(() => {
+                    headerHTML += '<th>ISR/IVA</th><th>DIOT</th>';
+                });
+                headerHTML += '</tr></thead>';
+                tableHTML += headerHTML;
+
+                // Cuerpo de la tabla
+                let bodyHTML = '<tbody>';
+                clientes.forEach(cliente => {
+                    bodyHTML += `<tr>
+                        <td class="cliente-col">${cliente.nombre_completo}</td>
+                        <td class="notas-col"><textarea data-cliente-id="${cliente.id}">${cliente.notas || ''}</textarea></td>
+                    `;
+                    MESES.forEach(mes => {
+                        const key = `${cliente.id}-${mes.num}`;
+                        const acuse = acusesMap[key];
+                        const isrIvaStatus = acuse?.isr_iva_cargado ? '✅' : '❌';
+                        
+                        bodyHTML += `<td class="status-cell" data-cliente-id="${cliente.id}" data-rfc="${cliente.rfc}" data-ano="${ano}" data-mes="${mes.num}" data-tipo="isr_iva">${isrIvaStatus}</td>`;
+                        
+                        if (cliente.presenta_diot) {
+                            const diotStatus = acuse?.diot_cargado ? '✅' : '❌';
+                            bodyHTML += `<td class="status-cell" data-cliente-id="${cliente.id}" data-rfc="${cliente.rfc}" data-ano="${ano}" data-mes="${mes.num}" data-tipo="diot">${diotStatus}</td>`;
+                        } else {
+                            bodyHTML += `<td class="no-obligacion">S/O</td>`;
+                        }
+                    });
+                    bodyHTML += '</tr>';
+                });
+                bodyHTML += '</tbody>';
+                tableHTML += bodyHTML;
+
+                tableHTML += '</table>';
+                container.innerHTML = tableHTML;
+
+                // --- ¡NUEVO! Añadir event listener a la tabla ---
+                container.querySelector('table').addEventListener('click', handleCellClick);
+
+            } catch (error) {
+                container.innerHTML = `<p style="color: red;">Error al construir el scorecard: ${error.message}</p>`;
+            }
+        }
+
+        function handleCellClick(e) {
+            // --- ¡NUEVO! Manejar el guardado de notas ---
+            if (e.target.tagName === 'TEXTAREA') {
+                e.target.onblur = async () => {
+                    await window.api.guardarNota({ clienteId: e.target.dataset.clienteId, nota: e.target.value });
+                };
+                return; // No continuar si el clic fue en el textarea
+            }
+
+            const cell = e.target.closest('.status-cell');
+            if (!cell) return;
+
+            // Si la celda ya tiene un check, no hacemos nada (por ahora)
+            if (cell.textContent.includes('✅')) {
+                // --- ¡NUEVO! Lógica para visualizar ---
+                statusMessage.textContent = `Abriendo acuse para ${cell.dataset.rfc}...`;
+                statusMessage.style.color = 'blue';
+                window.api.visualizarAcuse({ ...cell.dataset });
+                setTimeout(() => { statusMessage.textContent = ''; }, 3000);
+                return; // Detenemos la ejecución para no pedir archivo
+            }
+
+            // Guardamos los datos de la celda en el input de archivo para usarlos después
+            fileInput.dataset.clienteId = cell.dataset.clienteId;
+            fileInput.dataset.rfc = cell.dataset.rfc;
+            fileInput.dataset.ano = cell.dataset.ano;
+            fileInput.dataset.mes = cell.dataset.mes;
+            fileInput.dataset.tipo = cell.dataset.tipo;
+            fileInput.dataset.cellId = `cell-${cell.dataset.clienteId}-${cell.dataset.ano}-${cell.dataset.mes}-${cell.dataset.tipo}`; // ID único para la celda
+            cell.id = fileInput.dataset.cellId; // Asignamos el ID a la celda
+
+            fileInput.click(); // Abrimos el selector de archivos
+        }
+
+        async function handleFileSelected(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            statusMessage.textContent = 'Cargando archivo...';
+            statusMessage.style.color = 'blue';
+
+            const fileBuffer = await file.arrayBuffer();
+            const datos = { ...fileInput.dataset, fileBuffer };
+
+            const resultado = await window.api.cargarAcuse(datos);
+
+            statusMessage.textContent = resultado.message;
+            statusMessage.style.color = resultado.success ? 'green' : 'red';
+
+            if (resultado.success) {
+                // Actualizar la celda específica en la UI
+                const cellToUpdate = document.getElementById(fileInput.dataset.cellId);
+                if (cellToUpdate) {
+                    cellToUpdate.textContent = '✅';
+                    cellToUpdate.id = ''; // Limpiar el ID
+                }
+            }
+
+            // Limpiar el input para que el evento 'change' se dispare de nuevo si se selecciona el mismo archivo
+            e.target.value = '';
+            setTimeout(() => { statusMessage.textContent = ''; }, 4000);
+        }
+
+        // --- INICIO DE LA VENTANA ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Poblar el selector de año
+            const anoActual = new Date().getFullYear();
+            for (let i = anoActual + 1; i >= 2023; i--) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = i;
+                if (i === anoActual) option.selected = true;
+                selectAno.appendChild(option);
+            }
+
+            // Escuchar cambios en el año
+            selectAno.addEventListener('change', construirScorecard);
+
+            // Escuchar cuando se selecciona un archivo
+            fileInput.addEventListener('change', handleFileSelected);
+
+            // Recibir datos de sesión y arrancar
+            window.api.recibirSessionData(data => {
+                USER_ROLE = data.role;
+                USER_ID = data.id;
+                construirScorecard();
+            });
+        });
+    </script>
+</body>
+</html>

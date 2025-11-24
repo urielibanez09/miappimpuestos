@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Login - App de Impuestos</title>
+    <style>
+        body { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; background-color: #f9f9f9; }
+        .logo { width: 204px; margin-bottom: 20px; } /* 70% más grande */
+        .login-container { padding: 40px; border: 1px solid #ddd; border-radius: 8px; background-color: white; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .login-container div { margin-bottom: 15px; }
+        .login-container input { padding: 8px; }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <img src="assets/logo.jpg" alt="Logo de la App" class="logo">
+        <h1>Iniciar Sesión</h1>
+        <div>
+        <label for="usuario">Usuario:</label>
+        <input type="text" id="usuario" placeholder="Ej: admin">
+    </div>
+    <div>
+        <label for="contrasena">Contraseña:</label>
+        <input type="password" id="contrasena" placeholder="Ej: 1234">
+    </div>
+    <button id="btnLogin">Entrar</button>
+    <p id="mensaje-error" style="color: red;"></p>
+    </div>
+
+    <script>
+        // 1. Apuntamos a los elementos del formulario
+        const btnLogin = document.getElementById('btnLogin');
+        const inputUsuario = document.getElementById('usuario');
+        const inputContrasena = document.getElementById('contrasena');
+        const pMensaje = document.getElementById('mensaje-error');
+
+        // 2. Creamos la función que se ejecuta al hacer clic
+        async function intentarLogin() {
+            const usuario = inputUsuario.value;
+            const contrasena = inputContrasena.value;
+
+            // 3. Usamos la función 'login' que expusimos desde 'preload.js'
+            //    ¡Enviamos los argumentos por separado!
+            const resultado = await window.api.login(usuario, contrasena);
+
+            // 4. Mostramos el resultado
+            pMensaje.textContent = resultado.message;
+
+            if (resultado.status) {
+                // Éxito
+                pMensaje.style.color = 'green';
+                // (Más adelante, aquí cerraremos la ventana)
+            } else {
+                // Falla
+                pMensaje.style.color = 'red';
+            }
+        }
+
+        // 5. Asignamos la función al clic del botón
+        btnLogin.addEventListener('click', intentarLogin);
+    </script>
+    </body>
+</html>
+
+</body>
+</html>

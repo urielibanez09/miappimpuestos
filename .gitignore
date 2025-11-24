@@ -1,0 +1,14 @@
+# Archivo para ignorar ficheros en Git
+
+# Dependencias
+node_modules/
+
+# Archivo de variables de entorno
+.env
+
+# Logs y archivos del sistema operativo
+*.log
+.DS_Store.DS_Store
+dist/
+dist/
+node_modules/

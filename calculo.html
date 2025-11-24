@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Cálculo Mensual</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 20px; }
+        h1 { color: #007aff; margin-bottom: 20px; }
+        .control-panel { background-color: #f8f8f8; border: 1px solid #ddd; padding: 15px; border-radius: 8px; display: flex; gap: 20px; align-items: center; margin-bottom: 20px; }
+        #btn-procesar { background-color: #ff9500; color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; }
+        #btn-calcular-impuestos { background-color: #28a745; color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; }
+        #btn-guardar-calculo { background-color: #5856d6; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; margin-top: 20px; }
+        .tabs { display: flex; border-bottom: 1px solid #ccc; margin-bottom: 15px; }
+        .tab-button { padding: 10px 15px; cursor: pointer; border: 1px solid transparent; background-color: #f0f0f0; margin-right: 5px; border-top-left-radius: 5px; border-top-right-radius: 5px; font-weight: bold; color: #555; }
+        .tab-button:hover { background-color: #e0e0e0; }
+        .tab-button.active { background-color: white; border-color: #ccc; border-bottom: 1px solid white; color: #007aff; }
+        .tab-content { display: none; border: 1px solid #ccc; border-top: none; min-height: 300px; background-color: white; padding: 20px; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+        .tab-content.active { display: block; }
+        .table-wrapper { overflow-x: auto; width: 100%; }
+        .data-table { width: 100%; border-collapse: collapse; font-size: 0.9em; white-space: nowrap; }
+        .data-table th, .data-table td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; vertical-align: middle; }
+        .data-table th { background-color: #f2f2f2; }
+        .data-table td:last-child { white-space: normal; }
+        .select-mes { font-size: 0.95em; padding: 4px; width: 110px; border-radius: 4px; }
+        .check-deducible, .check-acumulable { width: 18px; height: 18px; display: block; margin: 0 auto; }
+        .data-table .uuid-cell { font-family: monospace, monospace; font-size: 0.9em; }
+        .data-table .monto-cell { text-align: right; font-family: monospace, monospace; font-size: 1.05em; }
+        .results table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .results th, .results td { border: 1px solid #ddd; padding: 10px; }
+        .results th { background-color: #f2f2f2; text-align: left; }
+        .results td { text-align: right; font-weight: bold; font-family: monospace, monospace; font-size: 1.1em; }
+        .total-ingresos { color: green; }
+        .total-deducciones { color: red; }
+        .total-base { color: blue; }
+        #log-area { margin-top: 15px; font-size: 0.8em; color: #555; }
+        #tabla-isr th { width: 40%; }
+        #tabla-isr td.manual-input, #tabla-iva td.manual-input { padding: 2px; }
+        #tabla-isr input[type="number"], #tabla-iva input[type="number"] { width: 100%; box-sizing: border-box; padding: 8px; font-family: monospace, monospace; font-size: 1.1em; text-align: right; border: 1px solid #007aff; }
+        #tabla-isr td.manual-input { padding: 2px; }
+        #tabla-isr input[type="number"] { width: 100%; box-sizing: border-box; padding: 8px; font-family: monospace, monospace; font-size: 1.1em; text-align: right; border: 1px solid #007aff; }
+        #tabla-isr .final-result { background-color: #007aff; color: white; font-size: 1.2em; }
+        .summary-bar { display: flex; justify-content: space-around; padding: 10px; background-color: #e9ecef; border-radius: 5px; margin-bottom: 15px; }
+        .summary-box { text-align: center; }
+        .validation-section { border: 1px solid #eee; padding: 15px; border-radius: 8px; }
+        .summary-box p { margin: 0; font-size: 0.9em; color: #6c757d; }
+        .summary-box h4 { margin: 5px 0 0 0; font-size: 1.4em; font-family: monospace, monospace; }
+        #btn-procesar:disabled, #btn-calcular-impuestos:disabled { background-color: #ccc; cursor: not-allowed; }
+        #btn-calcular-iva { background-color: #007aff; color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; }
+        #btn-export-excel { background-color: #34c759; color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; }
+        #btn-guardar-calculo:hover { background-color: #3d3b9e; }
+        .main-title { display: flex; align-items: center; }
+        .main-title .logo {
+            height: 85px; /* 70% más grande */
+            margin-right: 20px;
+        }
+
+        /* --- ¡NUEVO! Estilos para el Spinner --- */
+        .spinner-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: none; /* Oculto por defecto */
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            flex-direction: column;
+            color: white;
+        }
+        .spinner {
+            border: 8px solid #f3f3f3; /* Gris claro */
+            border-top: 8px solid #007aff; /* Azul */
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+        }
+        .spinner-text { margin-top: 20px; font-size: 1.2em; font-weight: bold; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <!-- --- ¡NUEVO! Contenedor del Spinner --- -->
+    <div id="spinner-overlay" class="spinner-overlay">
+        <div class="spinner"></div>
+        <p class="spinner-text">Procesando...</p>
+    </div>
+
+    <div class="main-title">
+        <img src="assets/logo.jpg" alt="Logo" class="logo">
+        <h1>Cálculo Mensual para: <strong id="nombre-cliente">Cargando...</strong></h1>
+    </div>
+
+    <div class="control-panel">
+        <div>
+            <label for="ano">Año:</label>
+            <select id="ano"></select>
+        </div>
+        <div>
+            <label for="mes">Mes:</label>
+            <select id="mes">
+                <option value="01 ENE">01 Enero</option><option value="02 FEB">02 Febrero</option><option value="03 MAR">03 Marzo</option>
+                <option value="04 ABR">04 Abril</option><option value="05 MAY">05 Mayo</option><option value="06 JUN">06 Junio</option>
+                <option value="07 JUL">07 Julio</option><option value="08 AGO">08 Agosto</option><option value="09 SEP">09 Septiembre</option>
+                <option value="10 OCT">10 Octubre</option><option value="11 NOV">11 Noviembre</option><option value="12 DIC">12 Diciembre</option>
+            </select>
+        </div>
+        <button id="btn-calcular-impuestos" disabled>Calcular ISR</button>
+        <button id="btn-calcular-iva" disabled>Calcular IVA</button>
+        <button id="btn-export-excel">Exportar a Excel</button>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-button active" data-tab="ingresos">Ingresos</button>
+        <button class="tab-button" data-tab="deducciones">Deducciones</button>
+        <button class="tab-button" data-tab="ingresos-pendientes">Ingresos Pendientes</button>
+        <button class="tab-button" data-tab="deducciones-pendientes">Deducciones Pendientes</button>
+        <button class="tab-button" data-tab="isr">Cálculo ISR</button>
+        <button class="tab-button" data-tab="iva">Cálculo IVA</button>
+        <button class="tab-button" data-tab="resumen">Resumen ISR Anual</button>
+        <button class="tab-button" data-tab="resumen-iva">Resumen IVA Anual</button>
+        <button class="tab-button" data-tab="validacion">Validación PDF</button>
+        <button class="tab-button" data-tab="impuestos-pagar">Impuestos por Pagar</button>
+    </div>
+
+    <div id="ingresos" class="tab-content active">
+        <div class="summary-bar">
+            <div class="summary-box">
+                <p>Total Ingresos Acumulables (del mes)</p>
+                <h4 id="total-ingresos-mes" class="total-ingresos">--</h4>
+            </div>
+        </div>
+        <h3>Facturas de Ingreso (Emitidas)</h3>
+        <div class="table-wrapper">
+            <table class="data-table" id="tabla-ingresos">
+                <thead>
+                    <tr>
+                        <th>Acumulable</th>
+                        <th>Mes Acum.</th><th>Estatus XML</th>
+                        <th>UUID</th><th>Tipo</th><th>Fecha</th><th>RFC Emisor</th><th>Emisor</th><th>RFC Receptor</th><th>Receptor</th><th>Uso CFDI</th><th>Moneda</th><th>Método Pago</th><th>SubTotal</th><th>Descuento</th><th>IVA Tras.</th><th>IVA Ret.</th><th>ISR Ret.</th><th>Total</th><th>Conceptos</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-ingresos"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="deducciones" class="tab-content">
+        <div class="summary-bar">
+            <div class="summary-box">
+                <p>Total Deducciones Autorizadas (del mes)</p>
+                <h4 id="total-deducciones-mes" class="total-deducciones">--</h4>
+            </div>
+        </div>
+        <h3>Facturas de Deducción (Recibidas)</h3>
+        <div class="table-wrapper"><table class="data-table" id="tabla-deducciones"><thead><tr><th>Deducible</th><th>Mes Acum.</th><th>Estatus XML</th><th>UUID</th><th>Tipo</th><th>Fecha</th><th>RFC Emisor</th><th>Emisor</th><th>RFC Receptor</th><th>Receptor</th><th>Uso CFDI</th><th>Moneda</th><th>Método Pago</th><th>SubTotal</th><th>Descuento</th><th>IVA Tras.</th><th>IVA Ret.</th><th>ISR Ret.</th><th>Total</th><th>Conceptos</th></tr></thead><tbody id="tbody-deducciones"></tbody></table></div>
+    </div>
+
+    <div id="ingresos-pendientes" class="tab-content">
+        <h3>Facturas de Ingreso Pendientes de Acumular</h3>
+        <p>Aquí se listan las facturas de ingreso de meses anteriores o posteriores que aún no han sido asignadas al mes de cálculo actual.</p>
+        <div class="table-wrapper">
+            <table class="data-table" id="tabla-ingresos-pendientes">
+                <thead><tr><th>Acumulable</th><th>Mes Acum.</th><th>Estatus XML</th><th>UUID</th><th>Tipo</th><th>Fecha</th><th>RFC Emisor</th><th>Emisor</th><th>RFC Receptor</th><th>Receptor</th><th>Uso CFDI</th><th>Moneda</th><th>Método Pago</th><th>SubTotal</th><th>Descuento</th><th>IVA Tras.</th><th>IVA Ret.</th><th>ISR Ret.</th><th>Total</th><th>Conceptos</th></tr></thead>
+                <tbody id="tbody-ingresos-pendientes"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="deducciones-pendientes" class="tab-content">
+        <h3>Facturas de Deducción Pendientes de Acumular</h3>
+        <p>Aquí se listan las facturas de deducción de meses anteriores o posteriores que aún no han sido asignadas al mes de cálculo actual.</p>
+        <div class="table-wrapper">
+            <table class="data-table" id="tabla-deducciones-pendientes"><thead><tr><th>Deducible</th><th>Mes Acum.</th><th>Estatus XML</th><th>UUID</th><th>Tipo</th><th>Fecha</th><th>RFC Emisor</th><th>Emisor</th><th>RFC Receptor</th><th>Receptor</th><th>Uso CFDI</th><th>Moneda</th><th>Método Pago</th><th>SubTotal</th><th>Descuento</th><th>IVA Tras.</th><th>IVA Ret.</th><th>ISR Ret.</th><th>Total</th><th>Conceptos</th></tr></thead><tbody id="tbody-deducciones-pendientes"></tbody></table></div>
+    </div>
+
+    <div id="isr" class="tab-content">
+        <h3>Papel de Trabajo: Cálculo de Impuesto Sobre la Renta (ISR)</h3>
+        <div id="isr-content"><p>Ajuste las tablas de Ingresos/Deducciones y presione "Calcular Impuestos".</p></div>
+        <button id="btn-guardar-calculo" style="display: none;">Guardar Cálculo en Historial</button>
+    </div>
+
+    <div id="iva" class="tab-content">
+        <h3>Papel de Trabajo: Cálculo de Impuesto al Valor Agregado (IVA)</h3>
+        <div id="iva-content"><p>Presione el botón "Calcular IVA" en el panel superior para empezar.</p></div>
+    </div>
+    
+    <div id="resumen" class="tab-content">
+        <h3>Resumen Anual de ISR (Datos Guardados en Base de Datos)</h3>
+        <p>Esta tabla muestra los cálculos que has presionado "Guardar en Historial" para cada mes.</p>
+        <div class="table-wrapper" id="resumen-anual-content">
+            <p>Cargando historial...</p>
+        </div>
+        <div id="log-area"></div>
+    </div>
+
+    <div id="resumen-iva" class="tab-content">
+        <h3>Resumen Anual de IVA (Datos Guardados en Base de Datos)</h3>
+        <p>Esta tabla muestra los cálculos de IVA que has guardado para cada mes.</p>
+        <div class="table-wrapper" id="resumen-iva-anual-content">
+            <p>Cargando historial...</p>
+        </div>
+    </div>
+
+    <!-- --- ¡NUEVA PESTAÑA DE VALIDACIÓN! --- -->
+    <div id="validacion" class="tab-content">
+        <h2>Validación de Cálculos con PDF del SAT</h2>
+        <p>Después de calcular ISR o IVA, puedes usar esta herramienta para comparar tus resultados con la vista previa del SAT.</p>
+        
+        <div class="validation-section">
+            <h3>Validación de ISR</h3>
+            <button id="btn-validar-isr-pdf">Seleccionar PDF de ISR</button>
+            <input type="file" id="pdf-isr-input" accept=".pdf" style="display: none;">
+            <div id="isr-validation-results" style="margin-top: 15px;"></div>
+        </div>
+
+        <hr style="margin: 20px 0;">
+
+        <div class="validation-section">
+            <h3>Validación de IVA</h3>
+            <button id="btn-validar-iva-pdf">Seleccionar PDF de IVA</button>
+            <input type="file" id="pdf-iva-input" accept=".pdf" style="display: none;">
+            <div id="iva-validation-results" style="margin-top: 15px;"></div>
+        </div>
+    </div>
+
+    <!-- --- ¡NUEVA PESTAÑA DE IMPUESTOS POR PAGAR! --- -->
+    <div id="impuestos-pagar" class="tab-content">
+        <h2>Resumen de Impuestos por Pagar del Periodo</h2>
+        <p>Este es un resumen basado en los últimos cálculos de ISR e IVA que has realizado.</p>
+        <div id="impuestos-pagar-content" class="results">
+            <p>Calcula primero el ISR y el IVA para ver el resumen.</p>
+        </div>
+    </div>
+
+    <script>
+        console.log("Script de calculo.html cargado."); 
+        let CLIENTE_ID_ACTUAL = null;
+        let CLIENTE_REGIMEN_ACTUAL = null;
+        let g_facturasIngreso = [];
+        let g_facturasDeduccion = [];
+        let g_papelDeTrabajoIVA = null;
+        let g_papelDeTrabajo = null;
+
+        // --- Elementos del DOM ---
+        const spinnerOverlay = document.getElementById('spinner-overlay');
+        const h1Nombre = document.getElementById('nombre-cliente');
+        const selectAno = document.getElementById('ano');
+        const selectMes = document.getElementById('mes');
+        const btnCalcular = document.getElementById('btn-calcular-impuestos');
+        const btnCalcularIva = document.getElementById('btn-calcular-iva');
+        const btnGuardar = document.getElementById('btn-guardar-calculo');
+        const btnExportExcel = document.getElementById('btn-export-excel');
+        const logArea = document.getElementById('log-area');
+        const tabButtons = document.querySelectorAll('.tab-button');
+        const tabContents = document.querySelectorAll('.tab-content');
+        const isrContentDiv = document.getElementById('isr-content');
+        const resumenAnualContent = document.getElementById('resumen-anual-content');
+        const resumenIvaAnualContent = document.getElementById('resumen-iva-anual-content');
+        const ivaContentDiv = document.getElementById('iva-content');
+        const totalIngresosMesEl = document.getElementById('total-ingresos-mes');
+        const totalDeduccionesMesEl = document.getElementById('total-deducciones-mes');
+
+        // --- FUNCIONES AYUDANTES ---
+        function showSpinner(message = 'Procesando...') {
+            if (spinnerOverlay) {
+                spinnerOverlay.querySelector('.spinner-text').textContent = message;
+                spinnerOverlay.style.display = 'flex';
+            }
+        }
+        function hideSpinner() {
+            if (spinnerOverlay) spinnerOverlay.style.display = 'none';
+        }
+
+        function formatCurrency(value) { 
+            const numberValue = Number(value); // Convierte el valor a número
+            if (isNaN(numberValue)) return (0).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' }); // Si no es un número, formatea 0
+            return numberValue.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' }); 
+        }
+        
+        function openTab(tabName) { 
+            tabContents.forEach(tab => tab.classList.remove('active')); 
+            tabButtons.forEach(button => button.classList.remove('active')); 
+            document.getElementById(tabName).classList.add('active'); 
+            document.querySelector(`.tab-button[data-tab="${tabName}"]`).classList.add('active'); 
+        }
+        
+        function createMonthSelector(fecha, uuid, mesGuardado) { 
+            const meses = ['01 ENE', '02 FEB', '03 MAR', '04 ABR', '05 MAY', '06 JUN', '07 JUL', '08 AGO', '09 SEP', '10 OCT', '11 NOV', '12 DIC'];
+            const mesFactura = mesGuardado || fecha.substring(5, 7); 
+            let options = ''; 
+            meses.forEach((mes, index) => { 
+                const mesNum = String(index + 1).padStart(2, '0'); 
+                const isSelected = (mesNum === mesFactura) ? 'selected' : ''; 
+                options += `<option value="${mesNum}" ${isSelected}>${mes}</option>`; 
+            }); 
+            return `<select class="select-mes" data-uuid="${uuid}">${options}</select>`; 
+        }
+
+        function recalcularTotalesUI() {
+            const mesSeleccionado = selectMes.value.substring(0, 2);
+            
+            const totalIngresos = g_facturasIngreso
+                .filter(f => f.es_acumulable && f.mes_acumulacion === mesSeleccionado)
+                .reduce((sum, f) => sum + f.subtotal, 0);
+
+            const totalDeducciones = g_facturasDeduccion
+                .filter(f => f.es_deducible && f.mes_acumulacion === mesSeleccionado)
+                .reduce((sum, f) => sum + f.subtotal, 0);
+
+            totalIngresosMesEl.textContent = formatCurrency(totalIngresos);
+            totalDeduccionesMesEl.textContent = formatCurrency(totalDeducciones);
+
+            // Habilitar el botón de cálculo solo si hay facturas cargadas
+            if (g_facturasIngreso.length > 0 || g_facturasDeduccion.length > 0) {
+                btnCalcular.disabled = false;
+                btnCalcularIva.disabled = false;
+            } else {
+                btnCalcular.disabled = true;
+                btnCalcularIva.disabled = true;
+            }
+        }
+        
+        function renderIngresosTable(facturas) { 
+            const tbody = document.getElementById('tbody-ingresos'); 
+            tbody.innerHTML = ''; 
+            if (facturas.length === 0) { tbody.innerHTML = '<tr><td colspan="19">No se encontraron facturas emitidas.</td></tr>'; return; } 
+            for (const f of facturas) { 
+                const tr = document.createElement('tr'); 
+                const fecha = new Date(f.fecha_emision).toLocaleDateString('es-MX', {day: '2-digit', month: '2-digit', year: 'numeric'}); 
+                const mesSelectorHtml = createMonthSelector(f.fecha_emision, f.uuid, f.mes_acumulacion); 
+                const acumulableHtml = `<input type="checkbox" class="check-acumulable" data-uuid="${f.uuid}" ${f.es_acumulable ? 'checked' : ''}>`;
+                const estatusXml = f.estatus_xml || 'Vigente';
+                tr.innerHTML = ` <td>${acumulableHtml}</td> <td>${mesSelectorHtml}</td> <td>${estatusXml}</td> <td class="uuid-cell" title="${f.uuid}">${f.uuid}</td><td>${f.tipo}</td><td>${fecha}</td><td>${f.rfc_emisor}</td> <td>${f.nombre_emisor}</td><td>${f.rfc_receptor}</td><td>${f.nombre_receptor}</td> <td>${f.uso_cfdi}</td><td>${f.moneda}</td><td>${f.metodo_pago}</td> <td class="monto-cell">${formatCurrency(f.subtotal)}</td><td class="monto-cell">${formatCurrency(f.descuento)}</td> <td class="monto-cell">${formatCurrency(f.iva_trasladado)}</td><td class="monto-cell">${formatCurrency(f.iva_retenido)}</td> <td class="monto-cell">${formatCurrency(f.isr_retenido)}</td><td class="monto-cell" style="font-weight: bold;">${formatCurrency(f.total)}</td> <td>${f.conceptos}</td> `; 
+                tbody.appendChild(tr);
+            } 
+            tbody.querySelectorAll('.select-mes').forEach(select => { 
+                select.onchange = (e) => {
+                    const uuid = e.target.dataset.uuid;
+                    const nuevoMes = e.target.value;
+                    window.api.actualizarFacturaMes(uuid, nuevoMes);
+                    g_facturasIngreso.find(f => f.uuid === uuid).mes_acumulacion = nuevoMes;
+                    recalcularTotalesUI();
+                }; 
+            }); 
+            tbody.querySelectorAll('.check-acumulable').forEach(check => { 
+                check.onchange = (e) => {
+                    const uuid = e.target.dataset.uuid;
+                    window.api.actualizarFacturaAcumulable(uuid, e.target.checked);
+                    g_facturasIngreso.find(f => f.uuid === uuid).es_acumulable = e.target.checked ? 1 : 0;
+                    recalcularTotalesUI();
+                }; 
+            }); 
+        }
+        
+        function renderIngresosPendientesTable(facturas) { 
+            const tbody = document.getElementById('tbody-ingresos-pendientes'); 
+            renderTableBody(tbody, facturas, 'ingreso');
+        }
+
+        function renderDeduccionesPendientesTable(facturas) { 
+            const tbody = document.getElementById('tbody-deducciones-pendientes'); 
+            renderTableBody(tbody, facturas, 'deduccion');
+        }
+
+        function renderTableBody(tbody, facturas, tipo) {
+            tbody.innerHTML = ''; 
+            if (facturas.length === 0) { tbody.innerHTML = `<tr><td colspan="19">No se encontraron facturas ${tipo === 'ingreso' ? 'emitidas' : 'recibidas'} pendientes.</td></tr>`; return; } 
+            for (const f of facturas) { 
+                const tr = document.createElement('tr'); 
+                const fecha = new Date(f.fecha_emision).toLocaleDateString('es-MX', {day: '2-digit', month: '2-digit', year: 'numeric'}); 
+                const mesSelectorHtml = createMonthSelector(f.fecha_emision, f.uuid, f.mes_acumulacion); 
+                const checkHtml = tipo === 'ingreso' 
+                    ? `<input type="checkbox" class="check-acumulable" data-uuid="${f.uuid}" ${f.es_acumulable ? 'checked' : ''}>`
+                    : `<input type="checkbox" class="check-deducible" data-uuid="${f.uuid}" ${f.es_deducible ? 'checked' : ''}>`;
+                const thLabel = tipo === 'ingreso' ? 'Acumulable' : 'Deducible';
+                const estatusXml = f.estatus_xml || 'Vigente'; // Asegurarse de que siempre haya un valor
+
+                tr.innerHTML = ` <td>${checkHtml}</td> <td>${mesSelectorHtml}</td> <td>${estatusXml}</td> <td class="uuid-cell" title="${f.uuid}">${f.uuid}</td><td>${f.tipo}</td><td>${fecha}</td><td>${f.rfc_emisor}</td> <td>${f.nombre_emisor}</td><td>${f.rfc_receptor}</td><td>${f.nombre_receptor}</td> <td>${f.uso_cfdi}</td><td>${f.moneda}</td><td>${f.metodo_pago}</td> <td class="monto-cell">${formatCurrency(f.subtotal)}</td><td class="monto-cell">${formatCurrency(f.descuento)}</td> <td class="monto-cell">${formatCurrency(f.iva_trasladado)}</td><td class="monto-cell">${formatCurrency(f.iva_retenido)}</td> <td class="monto-cell">${formatCurrency(f.isr_retenido)}</td><td class="monto-cell" style="font-weight: bold;">${formatCurrency(f.total)}</td> <td>${f.conceptos}</td> `; 
+                tbody.appendChild(tr); 
+            }
+            // Re-asignar eventos después de renderizar
+            addTableEventListeners(tbody, tipo);
+        }
+
+        function renderDeduccionesTable(facturas) { 
+            const tbody = document.getElementById('tbody-deducciones'); 
+            tbody.innerHTML = ''; 
+            if (facturas.length === 0) { tbody.innerHTML = '<tr><td colspan="19">No se encontraron facturas recibidas.</td></tr>'; return; } 
+            for (const f of facturas) { 
+                const tr = document.createElement('tr'); 
+                const fecha = new Date(f.fecha_emision).toLocaleDateString('es-MX', {day: '2-digit', month: '2-digit', year: 'numeric'}); 
+                const mesSelectorHtml = createMonthSelector(f.fecha_emision, f.uuid, f.mes_acumulacion); 
+                const deducibleHtml = `<input type="checkbox" class="check-deducible" data-uuid="${f.uuid}" ${f.es_deducible ? 'checked' : ''}>`; 
+                const estatusXml = f.estatus_xml || 'Vigente'; // Asegurarse de que siempre haya un valor
+
+                tr.innerHTML = ` <td>${deducibleHtml}</td> <td>${mesSelectorHtml}</td> <td>${estatusXml}</td> <td class="uuid-cell" title="${f.uuid}">${f.uuid}</td><td>${f.tipo}</td><td>${fecha}</td><td>${f.rfc_emisor}</td> <td>${f.nombre_emisor}</td><td>${f.rfc_receptor}</td><td>${f.nombre_receptor}</td> <td>${f.uso_cfdi}</td><td>${f.moneda}</td><td>${f.metodo_pago}</td> <td class="monto-cell">${formatCurrency(f.subtotal)}</td><td class="monto-cell">${formatCurrency(f.descuento)}</td> <td class="monto-cell">${formatCurrency(f.iva_trasladado)}</td><td class="monto-cell">${formatCurrency(f.iva_retenido)}</td> <td class="monto-cell">${formatCurrency(f.isr_retenido)}</td><td class="monto-cell" style="font-weight: bold;">${formatCurrency(f.total)}</td> <td>${f.conceptos}</td> `; 
+                tbody.appendChild(tr); 
+            }
+            addTableEventListeners(tbody, 'deduccion');
+        }
+
+        function addTableEventListeners(tableBody, tipo) {
+            tableBody.querySelectorAll('.select-mes').forEach(select => { 
+                select.onchange = (e) => {
+                    const uuid = e.target.dataset.uuid;
+                    const nuevoMes = e.target.value;
+                    window.api.actualizarFacturaMes(uuid, nuevoMes);
+                    // Recargar todo para que la factura cambie de pestaña
+                    handleProcesarClick();
+                }; 
+            }); 
+
+            const checkSelector = tipo === 'ingreso' ? '.check-acumulable' : '.check-deducible';
+            const facturasArray = tipo === 'ingreso' ? g_facturasIngreso : g_facturasDeduccion;
+            const updateApi = tipo === 'ingreso' ? window.api.actualizarFacturaAcumulable : window.api.actualizarFacturaDeducible;
+            const stateProperty = tipo === 'ingreso' ? 'es_acumulable' : 'es_deducible';
+
+            tableBody.querySelectorAll(checkSelector).forEach(check => { 
+                check.onchange = (e) => {
+                    const uuid = e.target.dataset.uuid;
+                    updateApi(uuid, e.target.checked);
+                    const factura = facturasArray.find(f => f.uuid === uuid);
+                    if (factura) factura[stateProperty] = e.target.checked ? 1 : 0;
+                    recalcularTotalesUI();
+                }; 
+            }); 
+        }
+        
+        function renderISRTable(pt) { 
+            const mesTexto = selectMes.options[selectMes.selectedIndex].text; 
+            
+            // --- ¡NUEVO! RENDERIZADO CONDICIONAL ---
+            if (pt.regimen === 'resico') {
+                isrContentDiv.innerHTML = `
+                    <h3>Cálculo de ISR (RESICO) para ${mesTexto} ${selectAno.value}</h3>
+                    <div class="results">
+                        <table id="tabla-isr">
+                            <tr><th>Ingresos del Periodo (Cobrados)</th> <td class="total-ingresos">${formatCurrency(pt.ingresosPeriodo)}</td></tr>
+                            <tr><th>(X) Tasa Aplicable</th> <td>${(pt.tasaAplicable * 100).toFixed(2)}%</td></tr>
+                            <tr><th>(=) Impuesto Causado</th> <td style="font-weight: bold;">${formatCurrency(pt.impuestoCausado)}</td></tr>
+                            <tr><th>(-) ISR Retenido del Mes</th> <td>${formatCurrency(pt.isrRetenidoPeriodo)}</td></tr>
+                            <tr class="final-result"><th>(=) Impuesto a Cargo (o Saldo a Favor)</th><td>${formatCurrency(pt.impuestoACargo)}</td></tr>
+                        </table>
+                    </div>
+                `;
+            } else if (pt.regimen === 'arrendamiento') {
+                const predialManualHTML = `<input type="number" id="impuesto-predial-manual" value="${(pt.impuestoPredial || 0).toFixed(2)}" placeholder="0.00">`;
+
+                isrContentDiv.innerHTML = `
+                    <h3>Cálculo de ISR (Arrendamiento) para ${mesTexto} ${selectAno.value}</h3>
+                    <div class="results">
+                        <table id="tabla-isr">
+                            <tr><th>Ingresos del Periodo (Cobrados)</th> <td class="total-ingresos">${formatCurrency(pt.ingresosPeriodo)}</td></tr>
+                            <tr><th>(-) Deducción Ciega (35%)</th> <td class="total-deducciones">${formatCurrency(pt.deduccionCiega)}</td></tr>
+                            <tr><th>(-) Impuesto Predial Pagado</th> <td class="manual-input">${predialManualHTML}</td></tr>
+                            <tr><th>(=) Base Gravable</th> <td class="total-base" style="font-weight: bold;">${formatCurrency(pt.baseGravable)}</td></tr>
+                            <tr><th>Límite Inferior (Tarifa Mensual)</th> <td>${formatCurrency(pt.limiteInferior)}</td></tr>
+                            <tr><th>(%) Sobre el Límite Inferior</th> <td>${(pt.porcentaje * 100).toFixed(2)}%</td></tr>
+                            <tr><th>Cuota Fija</th> <td>${formatCurrency(pt.cuotaFija)}</td></tr>
+                            <tr><th>(=) Impuesto Causado</th> <td style="font-weight: bold;">${formatCurrency(pt.impuestoCausado)}</td></tr>
+                            <tr><th>(-) ISR Retenido del Mes</th> <td>${formatCurrency(pt.isrRetenidoPeriodo)}</td></tr>
+                            <tr class="final-result"><th>(=) Impuesto a Cargo (o Saldo a Favor)</th><td>${formatCurrency(pt.impuestoACargo)}</td></tr>
+                        </table>
+                    </div>
+                `;
+                // Re-asignar el listener después de renderizar
+                document.getElementById('impuesto-predial-manual')?.addEventListener('input', handleArrendamientoManualChange);
+
+            } else { // Para Actividad Empresarial y otros
+                const pagoManualHTML = `<input type="number" id="pagos-prov-manual" value="${pt.pagosAnteriores_Usado.toFixed(2)}" placeholder="Modificar manualmente">`; 
+                isrContentDiv.innerHTML = `<h3>Cálculo de ISR para ${mesTexto} ${selectAno.value}</h3> <div class="results"> <table id="tabla-isr"> <tr><th>Ingresos de Meses Anteriores</th> <td>${formatCurrency(pt.ingresosAnteriores)}</td></tr> <tr><th>(+) Ingresos del Periodo</th> <td class="total-ingresos">${formatCurrency(pt.ingresosPeriodo)}</td></tr> <tr><th>(=) Total Ingresos Acumulables</th> <td class="total-ingresos" style="font-weight: bold;">${formatCurrency(pt.ingresosAcumulados)}</td></tr> <tr><th>Deducciones de Meses Anteriores</th> <td>${formatCurrency(pt.deduccionesAnteriores)}</td></tr> <tr><th>(+) Deducciones Autorizadas del Periodo</th> <td class="total-deducciones">${formatCurrency(pt.deduccionesPeriodo)}</td></tr> <tr><th>(=) Total Deducciones Acumuladas</th> <td class="total-deducciones" style="font-weight: bold;">${formatCurrency(pt.deduccionesAcumuladas)}</td></tr> <tr><th>(=) Base Gravable del Pago Provisional</th> <td class="total-base" style="font-weight: bold;">${formatCurrency(pt.baseGravable)}</td></tr> <tr><th>(-) Límite Inferior</th> <td>${formatCurrency(pt.limiteInferior)}</td></tr> <tr><th>(=) Excedente del Límite Inferior</th> <td>${formatCurrency(pt.excedenteLimiteInferior)}</td></tr> <tr><th>(X) % Sobre el Límite Inferior</th> <td>${(pt.porcentaje * 100).toFixed(2)}%</td></tr> <tr><th>(=) Impuesto Marginal</th> <td>${formatCurrency(pt.impuestoMarginal)}</td></tr> <tr><th>(+) Cuota Fija</th> <td>${formatCurrency(pt.cuotaFija)}</td></tr> <tr><th>(=) Impuesto Causado</th> <td style="font-weight: bold;">${formatCurrency(pt.impuestoCausado)}</td></tr> <tr><th>(-) ISR Retenido Meses Anteriores</th> <td>${formatCurrency(pt.isrRetenidoAnterior)}</td></tr> <tr><th>(-) ISR Retenido del Mes</th> <td>${formatCurrency(pt.isrRetenidoPeriodo)}</td></tr> <tr><th>(=) Total Retenciones Acumuladas</th> <td style="font-weight: bold;">${formatCurrency(pt.isrRetenidoAcumulado)}</td></tr> <tr><th>(-) Pagos Provisionales Efectuados</th> <td class="manual-input">${pagoManualHTML}</td></tr> <tr class="final-result"><th>(=) Impuesto a Cargo (o Saldo a Favor)</th><td>${formatCurrency(pt.impuestoACargo)}</td></tr> </table> </div> <small style="margin-top: 10px; display: block;"><i>* Pagos Provisionales calculados: ${formatCurrency(pt.pagosAnteriores_Calculado)}. El valor del campo es el que se usará.</i></small>`; 
+            }
+        }
+        
+        function renderResumenAnual(historial) { 
+            const meses = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12']; 
+            const nombresMeses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Sept.', 'Octubre', 'Nov.', 'Diciembre']; 
+            const datosPorMes = {}; 
+            for (const registro of historial) { datosPorMes[registro.mes] = registro; } 
+            let ths = '<th>Concepto</th>'; 
+            for (const nombre of nombresMeses) { ths += `<th>${nombre}</th>`; } 
+            let filas = ''; 
+            const crearFila = (concepto, campo) => { 
+                let tds = `<th>${concepto}</th>`; 
+                for (const mes of meses) { 
+                    const valor = datosPorMes[mes] ? datosPorMes[mes][campo] : 0; 
+                    tds += `<td class="monto-cell">${formatCurrency(valor)}</td>`; 
+                } 
+                return `<tr>${tds}</tr>`; 
+            }; 
+
+            // --- ¡NUEVO! Lógica condicional para las filas ---
+            if (CLIENTE_REGIMEN_ACTUAL === 'resico') {
+                filas += crearFila('Ingresos del Periodo (Cobrados)', 'ingresos_periodo');
+                // La tasa no se guarda por mes, así que no la podemos mostrar aquí.
+                filas += crearFila('Impuesto Causado', 'impuesto_causado');
+                filas += crearFila('(-) ISR Retenido del Mes', 'isr_retenido_periodo');
+                filas += crearFila('(=) Impuesto a Cargo (o Saldo a Favor)', 'impuesto_a_cargo');
+            } else if (CLIENTE_REGIMEN_ACTUAL === 'arrendamiento') {
+                filas += crearFila('Ingresos del Periodo', 'ingresos_periodo');
+                filas += crearFila('Deducción Ciega (35%)', 'deducciones_periodo'); // Usamos esta columna
+                filas += crearFila('Impuesto Predial Pagado', 'impuesto_predial');
+                filas += crearFila('Base Gravable', 'base_gravable_acumulada'); // Usamos esta columna
+                filas += crearFila('Impuesto Causado', 'impuesto_causado');
+                filas += crearFila('ISR Retenido del Mes', 'isr_retenido_periodo');
+                filas += crearFila('Impuesto a Cargo', 'impuesto_a_cargo');
+            } else { // Para Actividad Empresarial
+                filas += crearFila('Ingresos del Periodo', 'ingresos_periodo'); 
+                filas += crearFila('Total Ingresos Acumulables', 'ingresos_acumulados'); 
+                filas += crearFila('Deducciones Autorizadas del Periodo', 'deducciones_periodo'); 
+                filas += crearFila('Total Deducciones Acumuladas', 'deducciones_acumuladas'); 
+                filas += crearFila('Base Gravable del Pago Provisional', 'base_gravable_acumulada');
+                filas += crearFila('Excedente del Límite Inferior', 'excedente_limite_inferior');
+                filas += crearFila('Impuesto Marginal', 'impuesto_marginal');
+                filas += crearFila('Impuesto Causado', 'impuesto_causado'); 
+                filas += crearFila('Total Retenciones Acumuladas', 'isr_retenido_acumulado'); 
+                filas += crearFila('Pagos Provisionales Efectuados', 'pagos_provisionales_efectuados'); 
+                filas += crearFila('Impuesto a Cargo', 'impuesto_a_cargo'); 
+            }
+
+            resumenAnualContent.innerHTML = `<table class="data-table"><thead><tr>${ths}</tr></thead><tbody>${filas}</tbody></table>`; 
+        }
+
+        // --- ¡NUEVA FUNCIÓN! ---
+        function renderResumenIvaAnual(historial) {
+            const resumenIvaContent = document.getElementById('resumen-iva-anual-content');
+            const meses = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12']; 
+            const nombresMeses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Sept.', 'Octubre', 'Nov.', 'Diciembre']; 
+            const datosPorMes = {}; 
+            for (const registro of historial) { datosPorMes[registro.mes] = registro; } 
+            let ths = '<th>Concepto</th>'; 
+            for (const nombre of nombresMeses) { ths += `<th>${nombre}</th>`; } 
+            let filas = ''; 
+            const crearFila = (concepto, campo) => { 
+                let tds = `<th>${concepto}</th>`; 
+                for (const mes of meses) { 
+                    const valor = datosPorMes[mes] ? datosPorMes[mes][campo] : 0; 
+                    tds += `<td class="monto-cell">${formatCurrency(valor)}</td>`; 
+                } 
+                return `<tr>${tds}</tr>`; 
+            }; 
+            filas += crearFila('Ingresos Cobrados (Base)', 'iva_base_ingresos_periodo');
+            filas += crearFila('IVA Cobrado (a cargo)', 'iva_cargo_periodo');
+            filas += crearFila('Deducciones Pagadas (Base)', 'iva_base_deducciones_periodo');
+            filas += crearFila('IVA Pagado (acreditable)', 'iva_acreditable_periodo');
+            filas += crearFila('IVA Retenido', 'iva_retenido_periodo');
+            filas += crearFila('Saldo a Favor de Meses Anteriores', 'saldo_favor_iva_anterior');
+            filas += crearFila('IVA a Pagar (o Saldo a Favor)', 'iva_a_pagar');
+            resumenIvaContent.innerHTML = `<table class="data-table"><thead><tr>${ths}</tr></thead><tbody>${filas}</tbody></table>`;
+        }
+
+        // --- ¡NUEVA FUNCIÓN! ---
+        // Recalcula el impuesto a cargo cuando se modifica el campo manual.
+        function handlePagoManualChange(e) {
+            if (!g_papelDeTrabajo) return;
+
+            const pagosManuales = parseFloat(e.target.value) || 0;
+            g_papelDeTrabajo.pagosAnteriores_Usado = pagosManuales;
+            const nuevoImpuestoACargo = g_papelDeTrabajo.impuestoCausado - g_papelDeTrabajo.isrRetenidoAcumulado - g_papelDeTrabajo.pagosAnteriores_Usado;
+            g_papelDeTrabajo.impuestoACargo = nuevoImpuestoACargo;
+
+            // Actualiza solo la celda del resultado final en la tabla.
+            document.querySelector('#tabla-isr .final-result td').textContent = formatCurrency(nuevoImpuestoACargo);
+        }
+
+        // --- ¡NUEVA FUNCIÓN! ---
+        // Recalcula el impuesto a cargo para Arrendamiento.
+        function handleArrendamientoManualChange() {
+            if (!g_papelDeTrabajo || g_papelDeTrabajo.regimen !== 'arrendamiento') return;
+
+            const predialInput = document.getElementById('impuesto-predial-manual');
+            const predial = predialInput ? parseFloat(predialInput.value) || 0 : 0;
+
+            // Actualizamos el papel de trabajo en memoria
+            g_papelDeTrabajo.impuestoPredial = predial;
+            g_papelDeTrabajo.totalDeducciones = g_papelDeTrabajo.deduccionCiega + predial;
+            g_papelDeTrabajo.baseGravable = g_papelDeTrabajo.ingresosPeriodo - g_papelDeTrabajo.totalDeducciones;
+            if (g_papelDeTrabajo.baseGravable < 0) g_papelDeTrabajo.baseGravable = 0;
+
+            // Recalculamos el impuesto con la nueva base
+            g_papelDeTrabajo.impuestoMarginal = (g_papelDeTrabajo.baseGravable - g_papelDeTrabajo.limiteInferior) * g_papelDeTrabajo.porcentaje;
+            g_papelDeTrabajo.impuestoCausado = g_papelDeTrabajo.impuestoMarginal + g_papelDeTrabajo.cuotaFija;
+            g_papelDeTrabajo.impuestoACargo = g_papelDeTrabajo.impuestoCausado - g_papelDeTrabajo.isrRetenidoPeriodo;
+
+            // Actualizamos solo las celdas necesarias en la tabla, sin redibujar todo
+            document.querySelector('#tabla-isr .total-base').textContent = formatCurrency(g_papelDeTrabajo.baseGravable);
+            document.querySelector('#tabla-isr .final-result td').textContent = formatCurrency(g_papelDeTrabajo.impuestoACargo);
+        }
+
+        // --- FUNCIÓN 'Procesar Clic' ---
+        async function handleProcesarClick() {
+            if (!CLIENTE_ID_ACTUAL) { logArea.textContent = "Error: No se ha cargado un cliente."; return; }
+
+            // --- ¡NUEVO! Limpiar el área de validación al cambiar de periodo ---
+            document.getElementById('isr-validation-results').innerHTML = '';
+            document.getElementById('iva-validation-results').innerHTML = '';
+            // Limpiar también la nueva pestaña de impuestos por pagar
+            document.getElementById('impuestos-pagar-content').innerHTML = '<p>Calcula primero el ISR y el IVA para ver el resumen.</p>';
+
+            showSpinner('Sincronizando y cargando facturas...');
+            logArea.textContent = "Importando/Sincronizando XMLs y leyendo de la DB...";
+            isrContentDiv.innerHTML = '<p>Procesando XMLs...</p>'; 
+            ivaContentDiv.innerHTML = '<p>Presione el botón "Calcular IVA" en el panel superior para empezar.</p>'; // Limpiar vista IVA
+            btnGuardar.style.display = 'none'; 
+            g_papelDeTrabajo = null; g_papelDeTrabajoIVA = null; // <-- ¡CORRECCIÓN! Limpiar ambos cálculos
+            btnCalcular.disabled = true;
+            btnCalcularIva.disabled = true;
+
+            const ano = selectAno.value; 
+            const mes = selectMes.value;
+            const resultado = await window.api.procesarXMLs({ clienteId: CLIENTE_ID_ACTUAL, ano: ano, mes: mes });
+
+            if (resultado.success) {
+                logArea.textContent = `Importación completa. Mostrando facturas acumuladas en ${mes} desde la base de datos.`;
+                const mesSeleccionado = selectMes.value.substring(0, 2);
+
+                g_facturasIngreso = resultado.listaIngresos;
+                g_facturasDeduccion = resultado.listaDeducciones;
+
+                const ingresosMes = g_facturasIngreso.filter(f => f.mes_acumulacion === mesSeleccionado);
+                const deduccionesMes = g_facturasDeduccion.filter(f => f.mes_acumulacion === mesSeleccionado);
+                const ingresosPendientes = g_facturasIngreso.filter(f => !f.es_acumulable);
+                const deduccionesPendientes = g_facturasDeduccion.filter(f => !f.es_deducible);
+
+                renderIngresosTable(ingresosMes);
+                renderDeduccionesTable(deduccionesMes);
+                renderIngresosPendientesTable(ingresosPendientes);
+                renderDeduccionesPendientesTable(deduccionesPendientes);
+
+                recalcularTotalesUI();
+            } else {
+                logArea.textContent = `Error: ${resultado.message}`;
+            }
+            hideSpinner();
+            openTab('ingresos');
+        }
+        
+        // --- FUNCIÓN 'Calcular Impuestos Clic' ---
+        async function handleCalcularImpuestos() {
+            console.log("Iniciando cálculo de impuestos...");
+            isrContentDiv.innerHTML = '<p>Calculando ISR con datos de la base de datos...</p>';
+            btnGuardar.style.display = 'none'; g_papelDeTrabajo = null;
+            const mesSeleccionado = selectMes.value.substring(0, 2);
+            
+            // 1. Recolectar datos desde el estado en memoria (no del DOM)
+            const ingresosPeriodo = g_facturasIngreso
+                .filter(f => f.es_acumulable && f.mes_acumulacion === mesSeleccionado)
+                .reduce((sum, f) => sum + f.subtotal, 0);
+            
+            const deduccionesPeriodo = g_facturasDeduccion
+                .filter(f => f.es_deducible && f.mes_acumulacion === mesSeleccionado)
+                .reduce((sum, f) => sum + f.subtotal, 0);
+
+            const isrRetenidoPeriodo = [...g_facturasIngreso, ...g_facturasDeduccion]
+                .filter(f => f.mes_acumulacion === mesSeleccionado && (f.es_acumulable || f.es_deducible))
+                .reduce((sum, f) => sum + f.isr_retenido, 0);
+
+            // 2. Obtener el Pago Provisional Manual
+            const inputPagosManual = document.getElementById('pagos-prov-manual');
+            const pagosProvManual = inputPagosManual ? parseFloat(inputPagosManual.value) : null;
+
+            const inputPredialManual = document.getElementById('impuesto-predial-manual');
+            const impuestoPredialManual = inputPredialManual ? parseFloat(inputPredialManual.value) : null;
+            
+            // 3. Llamar al BACKEND para el cálculo
+            const resultado = await window.api.ejecutarCalculoISR({ 
+                clienteId: CLIENTE_ID_ACTUAL, 
+                regimen: CLIENTE_REGIMEN_ACTUAL,
+                ano: selectAno.value, 
+                mes: mesSeleccionado, 
+                ingresosPeriodo: ingresosPeriodo, 
+                deduccionesPeriodo: deduccionesPeriodo, 
+                isrRetenidoPeriodo: isrRetenidoPeriodo, 
+                pagosProvManual: pagosProvManual,
+                impuestoPredialManual: impuestoPredialManual
+            });
+            
+            // 4. Dibujar la tabla de resultados
+            if (resultado.success) { 
+                g_papelDeTrabajo = resultado.papelDeTrabajo; 
+                renderISRTable(g_papelDeTrabajo); 
+                openTab('isr'); 
+                btnGuardar.style.display = 'block'; 
+                renderImpuestosPagar(); // Actualizar resumen
+            }
+            else { alert(`Error al calcular ISR: ${resultado.message}`); isrContentDiv.innerHTML = `<p style="color: red;">Error: ${resultado.message}</p>`; }
+
+            // --- ¡NUEVO! --- Asignar el listener después de crear el input.
+            document.getElementById('pagos-prov-manual')?.addEventListener('input', handlePagoManualChange);
+            document.getElementById('impuesto-predial-manual')?.addEventListener('input', handleArrendamientoManualChange);
+        }
+        
+        // --- ¡NUEVA FUNCIÓN PARA CALCULAR IVA! ---
+        async function handleCalcularIvaClick() {
+            console.log("Iniciando cálculo de IVA...");
+            ivaContentDiv.innerHTML = '<p>Calculando IVA con las facturas del periodo...</p>';
+            g_papelDeTrabajoIVA = null; // Limpiar cálculo anterior
+
+            const mesSeleccionado = selectMes.value.substring(0, 2);
+
+            // 1. Recolectar bases e IVA de Ingresos
+            const ivaBaseIngresosPeriodo = g_facturasIngreso
+                .filter(f => f.es_acumulable && f.mes_acumulacion === mesSeleccionado)
+                .reduce((sum, f) => sum + f.subtotal, 0);
+            const ivaCargoPeriodo = g_facturasIngreso
+                .filter(f => f.es_acumulable && f.mes_acumulacion === mesSeleccionado)
+                .reduce((sum, f) => sum + f.iva_trasladado, 0);
+
+            // 2. Recolectar bases e IVA de Deducciones
+            const ivaBaseDeduccionesPeriodo = g_facturasDeduccion
+                .filter(f => f.es_deducible && f.mes_acumulacion === mesSeleccionado)
+                .reduce((sum, f) => sum + f.subtotal, 0);
+            const ivaAcreditablePeriodo = g_facturasDeduccion
+                .filter(f => f.es_deducible && f.mes_acumulacion === mesSeleccionado)
+                .reduce((sum, f) => sum + f.iva_trasladado, 0);
+
+            // 3. Recolectar IVA Retenido (de ambas)
+            const ivaRetenidoPeriodo = [...g_facturasIngreso, ...g_facturasDeduccion]
+                .filter(f => f.mes_acumulacion === mesSeleccionado && (f.es_acumulable || f.es_deducible))
+                .reduce((sum, f) => sum + f.iva_retenido, 0);
+            
+            const inputSaldoIvaManual = document.getElementById('saldo-favor-iva-manual');
+            const saldoFavorIvaManual = inputSaldoIvaManual ? parseFloat(inputSaldoIvaManual.value) : null;
+
+            // 4. Llamar al backend para el cálculo final (incluyendo saldos anteriores)
+            const resultado = await window.api.ejecutarCalculoIVA({
+                clienteId: CLIENTE_ID_ACTUAL,
+                ano: selectAno.value,
+                mes: mesSeleccionado,
+                ivaBaseIngresosPeriodo,
+                ivaBaseDeduccionesPeriodo,
+                ivaCargoPeriodo,
+                ivaAcreditablePeriodo,
+                ivaRetenidoPeriodo,
+                saldoFavorIvaManual
+            });
+
+            // 5. Renderizar el resultado
+            if (resultado.success) {
+                g_papelDeTrabajoIVA = resultado.papelDeTrabajoIVA;
+                renderIVATable(g_papelDeTrabajoIVA);
+                openTab('iva'); // <-- ¡AQUÍ ESTÁ LA MAGIA!
+                renderImpuestosPagar(); // Actualizar resumen
+            } else {
+                ivaContentDiv.innerHTML = `<p style="color: red;">Error al calcular IVA: ${resultado.message}</p>`;
+            }
+        }
+
+        function renderIVATable(pt) {
+            const mesTexto = selectMes.options[selectMes.selectedIndex].text;
+            const resultadoFinalTexto = pt.ivaAPagar > 0 ? "Impuesto a Cargo" : "Saldo a Favor";
+            const resultadoFinalValor = pt.ivaAPagar > 0 ? pt.ivaAPagar : -pt.ivaAPagar;
+            const saldoManualHTML = `<input type="number" id="saldo-favor-iva-manual" value="${pt.saldoFavorAnterior_Usado.toFixed(2)}" placeholder="Modificar manualmente">`;
+
+            ivaContentDiv.innerHTML = `
+                <div class="results"> <table id="tabla-iva"> <tr><th>Ingresos Cobrados en el Periodo (Base)</th> <td>${formatCurrency(pt.ivaBaseIngresos)}</td></tr> <tr><th>IVA Cobrado en el Periodo (a cargo)</th> <td class="total-ingresos">${formatCurrency(pt.ivaCargo)}</td></tr> <tr><th>Deducciones Pagadas en el Periodo (Base)</th> <td>${formatCurrency(pt.ivaBaseDeducciones)}</td></tr> <tr><th>(-) IVA Pagado en el Periodo (acreditable)</th> <td class="total-deducciones">${formatCurrency(pt.ivaAcreditable)}</td></tr> <tr><th>(-) IVA Retenido en el Periodo</th> <td>${formatCurrency(pt.ivaRetenido)}</td></tr> <tr><th>(-) Saldo a Favor de Meses Anteriores</th> <td class="manual-input">${saldoManualHTML}</td></tr> <tr class="final-result"><th>(=) ${resultadoFinalTexto}</th><td>${formatCurrency(resultadoFinalValor)}</td></tr> </table> </div>
+                <small style="margin-top: 10px; display: block;"><i>* Saldo a favor de IVA calculado automáticamente: ${formatCurrency(pt.saldoFavorAnterior_Calculado)}. El valor del campo es el que se usará.</i></small>
+                <button id="btn-guardar-calculo-iva" style="margin-top: 20px; background-color: #007aff; color: white; border:none; padding: 8px 12px; border-radius: 5px; cursor: pointer;">Guardar Cálculo de IVA</button>
+            `;
+            document.getElementById('btn-guardar-calculo-iva').addEventListener('click', handleGuardarCalculoIva);
+        }
+
+        // --- ¡NUEVA FUNCIÓN! ---
+        // Recalcula el IVA a pagar cuando se modifica el campo manual.
+        function handleSaldoIvaManualChange(e) {
+            if (!g_papelDeTrabajoIVA) return;
+
+            const saldoManual = parseFloat(e.target.value) || 0;
+            g_papelDeTrabajoIVA.saldoFavorAnterior_Usado = saldoManual;
+            const nuevoIvaAPagar = g_papelDeTrabajoIVA.ivaCargo - g_papelDeTrabajoIVA.ivaAcreditable - g_papelDeTrabajoIVA.ivaRetenido - g_papelDeTrabajoIVA.saldoFavorAnterior_Usado;
+            g_papelDeTrabajoIVA.ivaAPagar = nuevoIvaAPagar;
+
+            // En lugar de redibujar todo, actualizamos solo la fila del resultado
+            const finalResultRow = document.querySelector('#tabla-iva .final-result');
+            if (finalResultRow) {
+                const th = finalResultRow.querySelector('th');
+                const td = finalResultRow.querySelector('td');
+                const resultadoFinalTexto = nuevoIvaAPagar > 0 ? "Impuesto a Cargo" : "Saldo a Favor";
+                const resultadoFinalValor = nuevoIvaAPagar > 0 ? nuevoIvaAPagar : -nuevoIvaAPagar;
+                th.textContent = `(=) ${resultadoFinalTexto}`;
+                td.textContent = formatCurrency(resultadoFinalValor);
+            }
+        }
+
+        function collectKeyValueTableData(divId, sheetName) {
+            const contentDiv = document.getElementById(divId);
+            const table = contentDiv?.querySelector('table');
+            if (!table) {
+                return { sheetName, headers: ['Concepto', 'Valor'], rows: [] };
+            }
+            const headers = ['Concepto', 'Valor'];
+            const rows = [];
+            table.querySelectorAll('tbody tr').forEach(tr => {
+                const th = tr.querySelector('th');
+                const td = tr.querySelector('td');
+                if (th && td) {
+                    // Si la celda tiene un input, toma el valor del input
+                    const input = td.querySelector('input');
+                    rows.push([th.textContent.trim(), input ? input.value : td.textContent.trim()]);
+                }
+            });
+            return { sheetName, headers, rows };
+        }
+
+        // --- ¡NUEVA FUNCIÓN AUXILIAR! ---
+        // Recolecta datos de tablas con múltiples columnas (como las de validación)
+        function collectMultiColumnTableData(divId, sheetName) {
+            const contentDiv = document.getElementById(divId);
+            const table = contentDiv?.querySelector('table');
+            if (!table) {
+                return { sheetName, headers: [], rows: [] };
+            }
+            const headers = Array.from(table.querySelectorAll('thead th, tr:first-child th')).map(th => th.textContent.trim());
+            const rows = [];
+            table.querySelectorAll('tbody tr, tr:not(:first-child)').forEach(tr => {
+                const rowData = Array.from(tr.querySelectorAll('td, th')).map(cell => {
+                    const input = cell.querySelector('input');
+                    return input ? input.value : cell.textContent.trim();
+                });
+                rows.push(rowData);
+            });
+            return { sheetName, headers, rows };
+        }
+        // --- ¡NUEVA FUNCIÓN! Para renderizar la pestaña de Impuestos por Pagar ---
+        function renderImpuestosPagar() {
+            const container = document.getElementById('impuestos-pagar-content');
+            if (!g_papelDeTrabajo || !g_papelDeTrabajoIVA) {
+                container.innerHTML = '<p>Calcula primero el ISR y el IVA para ver el resumen.</p>';
+                return;
+            }
+
+            // Reglas de negocio para mostrar los valores
+            const isrAPagar = g_papelDeTrabajo.impuestoACargo > 0 ? g_papelDeTrabajo.impuestoACargo : 0;
+            const ivaAPagar = g_papelDeTrabajoIVA.ivaAPagar;
+
+            let ivaLabelHTML, ivaValueHTML;
+            if (ivaAPagar > 0) {
+                ivaLabelHTML = '<th>IVA por Pagar</th>';
+                ivaValueHTML = `<td>${formatCurrency(ivaAPagar)}</td>`;
+            } else {
+                ivaLabelHTML = '<th style="color: red;">IVA Saldo a Favor</th>';
+                ivaValueHTML = `<td style="color: red;">${formatCurrency(Math.abs(ivaAPagar))}</td>`;
+            }
+
+            const totalAPagar = isrAPagar + (ivaAPagar > 0 ? ivaAPagar : 0);
+
+            container.innerHTML = `
+                <table id="tabla-impuestos-pagar">
+                    <tr>
+                        <th>ISR por Pagar</th>
+                        <td>${formatCurrency(isrAPagar)}</td>
+                    </tr>
+                    <tr>
+                        ${ivaLabelHTML}
+                        ${ivaValueHTML}
+                    </tr>
+                    <tr class="final-result"><th>Total de Impuestos por Pagar</th><td>${formatCurrency(totalAPagar)}</td></tr>
+                </table>`;
+        }
+
+        // --- ¡NUEVA SECCIÓN DE VALIDACIÓN CON PDF! ---
+
+        function safeDecode(uri) {
+            try {
+                return decodeURIComponent(uri);
+            } catch (e) {
+                // Si la decodificación falla, devuelve el texto original.
+                return uri;
+            }
+        }
+
+        function parseNumberFromText(text, keywords) {
+            // Itera sobre una lista de posibles keywords
+            for (const keyword of keywords) {
+                // --- ¡ESTRATEGIA DE BÚSQUEDA EN TEXTO LIMPIO! ---
+                // Busca el keyword y luego el primer número con formato de moneda que encuentre
+                const regex = new RegExp(keyword + `\\s*\\$?([0-9,]+(?:\\.\\d{2})?)`, 'i');
+                const match = text.match(regex);
+                if (match && match[1]) {
+                    // Si encuentra, limpia el número (quita comas), lo convierte y lo devuelve.
+                    return parseFloat(match[1].replace(/,/g, ''));
+                }
+            }
+            return null; // No encontrado
+        }
+
+        async function handlePdfValidation(e, tipo) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            showSpinner('Leyendo y validando PDF...');
+            const validationArea = tipo === 'isr' ? document.getElementById('isr-validation-results') : document.getElementById('iva-validation-results');
+            validationArea.innerHTML = '<p>Procesando PDF...</p>';
+
+            try {
+                // --- ¡NUEVO! Obtener la tolerancia desde la configuración ---
+                const config = await window.api.obtenerConfiguracion();
+                const tolerance = config.validation_tolerance || 5.0;
+
+                const arrayBuffer = await file.arrayBuffer();
+                const result = await window.api.leerPdf(arrayBuffer);
+                if (!result.success) throw new Error(result.message);
+
+                // --- ¡LÓGICA DE LIMPIEZA! ---
+                // "Lavamos" el texto para hacerlo predecible.
+                const pdfText = result.text
+                    .replace(/\r?\n|\r/g, ' ') // Reemplaza saltos de línea por espacios
+                    .replace(/\s+/g, ' ')      // Reemplaza múltiples espacios por uno solo
+                    .toUpperCase();           // Convierte todo a mayúsculas
+
+                let comparisonResults = [];
+                let allMatch = true;
+
+                if (tipo === 'isr' && g_papelDeTrabajo) {
+                    let conceptos = [];
+                    // --- ¡NUEVO! Lógica para seleccionar los keywords según el régimen ---
+                    if (CLIENTE_REGIMEN_ACTUAL === 'actividad_empresarial') {
+                        conceptos = [
+                            { label: 'Ingresos del Periodo', key: 'ingresosPeriodo', pdfKeywords: ['INGRESOS COBRADOS DEL MES'] },
+                            { label: 'Total Ingresos Acumulables', key: 'ingresosAcumulados', pdfKeywords: ['TOTAL DE INGRESOS DEL PERIODO'] },
+                            { label: 'Total Deducciones Acumuladas', key: 'deduccionesAcumuladas', pdfKeywords: ['TOTAL DE DEDUCCIONES AUTORIZADAS'] },
+                            { label: 'Base Gravable', key: 'baseGravable', pdfKeywords: ['BASE GRAVABLE'] },
+                            { label: 'Impuesto Causado', key: 'impuestoCausado', pdfKeywords: ['IMPUESTO CAUSADO'] },
+                            { label: 'Impuesto a Cargo', key: 'impuestoACargo', pdfKeywords: ['IMPUESTO A CARGO', 'CANTIDAD A CARGO'] }
+                        ];
+                    } else if (CLIENTE_REGIMEN_ACTUAL === 'arrendamiento') {
+                        conceptos = [
+                            { label: 'Ingresos del Periodo', key: 'ingresosPeriodo', pdfKeywords: ['INGRESOS DEL MES', 'INGRESOS COBRADOS'] },
+                            { label: 'Deducción Opcional (Ciega)', key: 'deduccionCiega', pdfKeywords: ['DEDUCCIÓN OPCIONAL', 'DEDUCCIÓN CIEGA'] },
+                            { label: 'Impuesto Predial', key: 'impuestoPredial', pdfKeywords: ['IMPUESTO PREDIAL A CARGO'] },
+                            { label: 'Base Gravable', key: 'baseGravable', pdfKeywords: ['BASE GRAVABLE'] },
+                            { label: 'Impuesto Causado', key: 'impuestoCausado', pdfKeywords: ['IMPUESTO CAUSADO'] },
+                            { label: 'Impuesto a Cargo', key: 'impuestoACargo', pdfKeywords: ['CANTIDAD A CARGO', 'IMPUESTO A CARGO'] }
+                        ];
+                    } else if (CLIENTE_REGIMEN_ACTUAL === 'resico') {
+                        conceptos = [
+                            { label: 'Ingresos del Periodo', key: 'ingresosPeriodo', pdfKeywords: ['INGRESOS EFECTIVAMENTE COBRADOS', 'INGRESOS COBRADOS DEL MES'] },
+                            { label: 'Impuesto Causado', key: 'impuestoCausado', pdfKeywords: ['IMPUESTO CAUSADO'] },
+                            { label: 'Impuesto a Cargo', key: 'impuestoACargo', pdfKeywords: ['CANTIDAD A CARGO', 'IMPUESTO A CARGO'] }
+                        ];
+                    }
+
+                    conceptos.forEach(c => {
+                        const pdfValue = parseNumberFromText(pdfText, c.pdfKeywords);
+                        const appValue = g_papelDeTrabajo[c.key];
+                        const match = pdfValue !== null && Math.abs(pdfValue - appValue) < tolerance;
+                        if (!match) allMatch = false;
+                        comparisonResults.push({ label: c.label, app: formatCurrency(appValue), pdf: pdfValue !== null ? formatCurrency(pdfValue) : 'No encontrado', match });
+                    });
+                } else if (tipo === 'iva' && g_papelDeTrabajoIVA) {
+                    const conceptos = [
+                        { label: 'IVA a Cargo (16%)', key: 'ivaCargo', pdfKeywords: ['IVA A CARGO A LA TASA DEL 16%', 'IVA TRASLADADO'] },
+                        { label: 'Total IVA Acreditable', key: 'ivaAcreditable', pdfKeywords: ['TOTAL DE IVA ACREDITABLE DEL PERIODO', 'IVA ACREDITABLE PAGADO'] },
+                        { label: 'IVA Retenido', key: 'ivaRetenido', pdfKeywords: ['IVA RETENIDO DEL PERIODO', 'IVA RETENIDO'] },
+                        { label: 'Impuesto a Favor (Resultado)', key: 'ivaAPagar', pdfKeywords: ['IMPUESTO A FAVOR'] } // Nota: Se compara contra el valor absoluto si es negativo
+                    ];
+                    conceptos.forEach(c => {
+                        const pdfValue = parseNumberFromText(pdfText, c.pdfKeywords);
+                        const appValue = c.key === 'ivaAPagar' ? Math.abs(g_papelDeTrabajoIVA[c.key]) : g_papelDeTrabajoIVA[c.key];
+                        const match = pdfValue !== null && Math.abs(pdfValue - appValue) < tolerance;
+                        if (!match) allMatch = false;
+                        comparisonResults.push({ label: c.label, app: formatCurrency(appValue), pdf: pdfValue !== null ? formatCurrency(pdfValue) : 'No encontrado', match });
+                    });
+                } else {
+                    throw new Error('Primero debes calcular el impuesto correspondiente en su pestaña.');
+                }
+
+                let tableHTML = '<h4>Resultados de la Validación</h4><table class="results"><tr><th>Concepto</th><th>App</th><th>PDF del SAT</th><th>Estatus</th></tr>';
+                comparisonResults.forEach(r => {
+                    tableHTML += `<tr><th>${r.label}</th><td>${r.app}</td><td>${r.pdf}</td><td>${r.match ? '✅ Coincide' : '❌ No Coincide'}</td></tr>`;
+                });
+                tableHTML += '</table>';
+                
+                if (allMatch) {
+                    tableHTML += '<h4 style="color: green; margin-top: 10px;">¡Excelente! Todos los montos coinciden.</h4>';
+                } else {
+                    tableHTML += '<h4 style="color: red; margin-top: 10px;">¡Atención! Se encontraron diferencias.</h4>';
+                }
+                validationArea.innerHTML = tableHTML;
+
+            } catch (error) {
+                validationArea.innerHTML = `<p style="color: red;">Error al validar: ${error.message}</p>`;
+            } finally {
+                hideSpinner();
+            }
+        }
+
+        // --- ¡NUEVA LÓGICA DE EXPORTACIÓN! ---
+        async function handleExportExcelClick() {
+            showSpinner('Generando reporte de Excel...');
+            try {
+                const datosExport = {
+                    clienteId: CLIENTE_ID_ACTUAL,
+                    ano: selectAno.value,
+                    mes: selectMes.options[selectMes.selectedIndex].text,
+                    clienteNombre: h1Nombre.textContent.split(' (')[0],
+                    clienteRegimen: CLIENTE_REGIMEN_ACTUAL.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()),
+                    // Añadimos los datos de las tablas de cálculo
+                    calculoISR: collectKeyValueTableData('isr-content', 'Cálculo ISR del Mes'),
+                    calculoIVA: collectKeyValueTableData('iva-content', 'Cálculo IVA del Mes'),
+                    // --- ¡NUEVO! Añadimos las hojas de validación y resumen de pago ---
+                    validacionISR: collectMultiColumnTableData('isr-validation-results', 'Validación ISR'),
+                    validacionIVA: collectMultiColumnTableData('iva-validation-results', 'Validación IVA'),
+                    impuestosPagar: collectKeyValueTableData('impuestos-pagar-content', 'Impuestos por Pagar')
+                };
+                const result = await window.api.exportToExcel(datosExport);
+                logArea.textContent = result.message;
+            } catch (error) {
+                logArea.textContent = `Error al exportar: ${error.message}`;
+            } finally {
+                hideSpinner();
+            }
+        }
+
+        async function handleGuardarCalculo() {
+            if (!g_papelDeTrabajo) { alert("Error: No hay cálculo que guardar."); return; }
+
+            // --- ¡LÓGICA CORREGIDA! ---
+            // Solo se recalcula el impuesto a cargo para Actividad Empresarial si se modifica el campo manual.
+            if (g_papelDeTrabajo.regimen === 'actividad_empresarial') {
+                const inputPagosManual = document.getElementById('pagos-prov-manual');
+                const pagosProvManual = inputPagosManual ? parseFloat(inputPagosManual.value) : 0;
+                g_papelDeTrabajo.pagosAnteriores_Usado = pagosProvManual;
+                g_papelDeTrabajo.impuestoACargo = g_papelDeTrabajo.impuestoCausado - g_papelDeTrabajo.isrRetenidoAcumulado - g_papelDeTrabajo.pagosAnteriores_Usado;
+            }
+            // Para RESICO y Arrendamiento, no se toca el 'impuestoACargo' ya calculado.
+
+            const mesSeleccionado = selectMes.value.substring(0, 2);
+            console.log("Enviando cálculo a la DB para guardar...");
+            const resultado = await window.api.guardarCalculoISR({ clienteId: CLIENTE_ID_ACTUAL, ano: selectAno.value, mes: mesSeleccionado, pt: g_papelDeTrabajo });
+            if (resultado.success) { alert(`¡Cálculo de ${selectMes.options[selectMes.selectedIndex].text} guardado con éxito!`); btnGuardar.style.display = 'none'; } else { alert(`Error al guardar: ${resultado.message}`); }
+        }
+
+        async function handleGuardarCalculoIva() {
+            if (!g_papelDeTrabajoIVA) { alert("Error: No hay cálculo de IVA que guardar."); return; }
+            
+            // Actualizamos el papel de trabajo con el valor manual antes de guardar
+            const inputSaldoIvaManual = document.getElementById('saldo-favor-iva-manual');
+            const saldoFavorIvaManual = inputSaldoIvaManual ? parseFloat(inputSaldoIvaManual.value) : 0;
+            g_papelDeTrabajoIVA.saldoFavorAnterior_Usado = saldoFavorIvaManual;
+            g_papelDeTrabajoIVA.ivaAPagar = g_papelDeTrabajoIVA.ivaCargo - g_papelDeTrabajoIVA.ivaAcreditable - g_papelDeTrabajoIVA.ivaRetenido - g_papelDeTrabajoIVA.saldoFavorAnterior_Usado;
+
+            const mesSeleccionado = selectMes.value.substring(0, 2);
+            const resultado = await window.api.guardarCalculoIVA({ clienteId: CLIENTE_ID_ACTUAL, ano: selectAno.value, mes: mesSeleccionado, pt: g_papelDeTrabajoIVA });
+            if (resultado.success) {
+                alert(`¡Cálculo de IVA para ${selectMes.options[selectMes.selectedIndex].text} guardado con éxito!`);
+                document.getElementById('btn-guardar-calculo-iva').style.display = 'none';
+            } else {
+                alert(`Error al guardar IVA: ${resultado.message}`);
+            }
+        }
+
+        // --- INICIO: Asignación de eventos ---
+        btnCalcular.addEventListener('click', handleCalcularImpuestos); 
+        btnGuardar.addEventListener('click', handleGuardarCalculo);
+        btnCalcularIva.addEventListener('click', handleCalcularIvaClick);
+        btnExportExcel.addEventListener('click', handleExportExcelClick);
+        // Asignar eventos a los botones y inputs de la nueva pestaña de validación
+        document.getElementById('btn-validar-isr-pdf').addEventListener('click', () => document.getElementById('pdf-isr-input').click());
+        document.getElementById('btn-validar-iva-pdf').addEventListener('click', () => document.getElementById('pdf-iva-input').click());
+        document.getElementById('pdf-isr-input').addEventListener('change', (e) => handlePdfValidation(e, 'isr'));
+        document.getElementById('pdf-iva-input').addEventListener('change', (e) => handlePdfValidation(e, 'iva'));
+
+        // Cuando el usuario cambia el mes o el año, se vuelve a sincronizar y cargar todo.
+        selectMes.addEventListener('change', handleProcesarClick);
+        selectAno.addEventListener('change', handleProcesarClick);
+
+        // Asigna el evento de clic a cada botón de pestaña.
+        tabButtons.forEach(button => { 
+            button.addEventListener('click', () => { 
+                const tabName = button.dataset.tab; 
+                openTab(tabName); 
+                if ((tabName === 'resumen' || tabName === 'resumen-iva') && CLIENTE_ID_ACTUAL) { 
+                    console.log(`Clic en pestaña ${tabName}, cargando historial...`); 
+                    const contentDiv = tabName === 'resumen' ? resumenAnualContent : resumenIvaAnualContent;
+                    const renderFunction = tabName === 'resumen' ? renderResumenAnual : renderResumenIvaAnual;
+                    contentDiv.innerHTML = '<p>Cargando historial anual desde la base de datos...</p>'; window.api.obtenerHistorialAnual({ clienteId: CLIENTE_ID_ACTUAL, ano: selectAno.value }) .then(renderFunction) .catch(err => { contentDiv.innerHTML = `<p style="color: red;">Error al cargar resumen: ${err.message}</p>`; }); } }); 
+        });
+
+        // --- PUNTO DE ENTRADA DE LA VENTANA ---
+        // 1. Recibe los datos del cliente desde la ventana principal.
+        window.api.recibirDatosCliente((datos) => {
+            console.log("calculo.html recibió datos del cliente:", datos);
+            CLIENTE_ID_ACTUAL = datos.id;
+            CLIENTE_REGIMEN_ACTUAL = datos.regimen;
+            h1Nombre.textContent = `${datos.nombre} (${datos.regimen.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())})`;
+
+            // 2. Una vez que tenemos los datos, INICIAMOS la sincronización y carga de facturas.
+            // Esto evita que la ventana se congele al abrirse.
+            // ¡ESTA ES LA LÍNEA QUE FALTABA!
+            handleProcesarClick(); 
+        });
+    </script>
+
+    <script>
+        // --- Script adicional para poblar el selector de año ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const selectAno = document.getElementById('ano');
+            const anoActual = new Date().getFullYear();
+            const anos = [2023, 2024, 2025, 2026, 2027];
+
+            anos.forEach(ano => {
+                const option = document.createElement('option');
+                option.value = ano;
+                option.textContent = ano;
+                if (ano === anoActual) {
+                    option.selected = true;
+                }
+                selectAno.appendChild(option);
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard - App de Impuestos</title>
+    <!-- ¡NUEVO! Estilo para el logo en la barra superior -->
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; background-color: #f9f9f9; }
+        .top-menu { background-color: #007aff; color: white; padding: 15px 25px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .top-menu h1 { margin: 0; font-size: 1.5em; }
+        .menu-buttons button { background-color: #fff; color: #007aff; border: 1px solid #007aff; padding: 8px 15px; border-radius: 5px; cursor: pointer; margin-left: 10px; font-weight: bold; }
+        .menu-buttons button:hover { background-color: #eef; }
+        .container { padding: 25px; }
+        .top-menu-title { display: flex; align-items: center; }
+        .top-menu-title .logo {
+            height: 68px; /* 70% más grande */
+            margin-right: 15px;
+        }
+        label { text-align: right; padding-top: 5px; }
+        input, select { padding: 5px; border-radius: 4px; border: 1px solid #ccc; }
+        button { grid-column: 2; padding: 8px; background-color: #007aff; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background-color: #0056b3; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        tr:nth-child(even) { background-color: #f8f8f8; }
+
+        /* ESTILO PARA EL CLIC */
+        tbody tr:hover {
+            background-color: #e6f7ff;
+            cursor: pointer;
+        } /* <--- Tu corrección de la llave está perfecta */
+
+        /* ESTILO PARA EL BOTÓN BORRAR */
+        .btn-delete {
+            background-color: #ff3b30; /* Color rojo */
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer; /* Cursor de puntero normal */
+        }
+        .btn-delete:hover {
+            background-color: #c70000;
+        }
+
+        /* --- ¡NUEVO! Estilos para las Modales --- */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.5); }
+        .modal-content { background-color: #fefefe; margin: 10% auto; padding: 25px; border: 1px solid #888; width: 80%; max-width: 500px; border-radius: 8px; position: relative; }
+        .close-button { color: #aaa; float: right; font-size: 28px; font-weight: bold; position: absolute; top: 10px; right: 20px; }
+        .close-button:hover, .close-button:focus { color: black; text-decoration: none; cursor: pointer; }
+        .modal-content form { display: grid; grid-template-columns: 100px 1fr; gap: 10px; }
+        .modal-content h3 { margin-top: 0; color: #007aff; }
+    </style>
+    <style>
+        /* --- ¡NUEVO! Estilos para forzar mayúsculas y para la búsqueda --- */
+        #rfc, #nombre { text-transform: uppercase; }
+        #search-input { width: 100%; padding: 10px; margin-bottom: 20px; box-sizing: border-box; font-size: 1.1em; }
+    </style>
+</head>
+<body>
+
+    <div class="top-menu">
+        <div class="top-menu-title">
+            <img src="assets/logo.jpg" alt="Logo" class="logo">
+            <h1>Gestión de Clientes</h1>
+        </div>
+        <div class="menu-buttons">
+            <button id="btn-show-add-client">Añadir Cliente</button>
+            <button id="btn-show-import">Importar / Exportar</button>
+            <button id="btn-show-scorecard" style="background-color: #00c7be; color: white;">Scorecard de Obligaciones</button>
+            <button id="btn-show-users" style="display: none; background-color: #34c759; color: white;">Gestionar Usuarios</button>
+            <button id="btn-show-config" style="display: none; background-color: #ff9500; color: white;">Configuración</button>
+            <button id="btn-show-admin" style="display: none; background-color: #5856d6; color: white;">Administración</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <h3>Clientes Registrados</h3>
+        <input type="text" id="search-input" placeholder="Buscar por nombre o RFC...">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>RFC</th>
+                    <th>Nombre</th>
+                    <th>Régimen</th>
+                    <th>Email</th>
+                    <th>Acciones</th> 
+                </tr>
+            </thead>
+            <tbody id="clientes-tbody">
+                </tbody>
+        </table>
+    </div>
+
+    <!-- --- ¡NUEVO! Modales --- -->
+    <div id="modal-add-client" class="modal">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <h3>Añadir Nuevo Cliente</h3>
+            <form id="cliente-form">
+                <label for="rfc">RFC:</label> <input type="text" id="rfc" required>
+                <label for="nombre">Nombre:</label> <input type="text" id="nombre" required>
+                <label for="regimen">Régimen:</label>
+                <select id="regimen" required>
+                    <option value="" disabled selected>-- Seleccione --</option>
+                    <option value="actividad_empresarial">Actividad Empresarial</option>
+                    <option value="resico">RESICO</option>
+                    <option value="arrendamiento">Arrendamiento</option>
+                </select>
+                <label for="email">Email:</label> <input type="email" id="email">
+                <label for="presenta-diot">¿Presenta DIOT?:</label>
+                <input type="checkbox" id="presenta-diot" checked style="justify-self: start;">
+                <button type="submit">Guardar Cliente</button>
+            </form>
+            <p id="mensaje" style="color: green;"></p>
+        </div>
+    </div>
+
+    <div id="modal-import" class="modal">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <h3>Importar Clientes</h3>
+            <button id="btn-importar-csv">Importar desde CSV</button>
+            <button id="btn-descargar-layout" style="background-color: #5ac8fa; margin-top: 10px;">Descargar Layout</button>
+            <input type="file" id="csv-file-input" accept=".csv" style="display: none;">
+            <p id="mensaje-importar"></p>
+        </div>
+    </div>
+
+    <div id="modal-admin" class="modal">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <h3>Administración General</h3>
+            <button id="btn-crear-backup" style="background-color: #5856d6;">Crear Copia de Seguridad General</button>
+            <button id="btn-restaurar-backup" style="background-color: #ff9500; margin-top: 10px;">Restaurar Copia General</button>
+            <p id="mensaje-backup"></p>
+        </div>
+    </div>
+
+    <div id="modal-permissions" class="modal">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <h3 id="permissions-title">Gestionar Acceso para: Cliente</h3>
+            <div id="permissions-user-list">Cargando usuarios...</div>
+            <button id="btn-save-permissions" style="margin-top: 20px;">Guardar Permisos</button>
+        </div>
+    </div>
+
+    <div id="modal-users" class="modal">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <h3>Gestionar Usuarios</h3>
+            <hr>
+            <h4>Crear Nuevo Usuario</h4>
+            <form id="user-form">
+                <label for="new-username">Usuario:</label>
+                <input type="text" id="new-username" required>
+                <label for="new-password">Contraseña:</label>
+                <input type="password" id="new-password" required>
+                <label for="new-user-role">Rol:</label>
+                <select id="new-user-role" required>
+                    <option value="contador">Contador</option>
+                    <option value="admin" selected>Administrador</option>
+                </select>
+                <button type="submit">Crear Usuario</button>
+            </form>
+            <p id="mensaje-user-form"></p>
+            <hr>
+            <h4>Usuarios Existentes</h4>
+            <table id="users-table">
+                <thead><tr><th>Usuario</th><th>Rol</th><th>Acciones</th></tr></thead>
+                <tbody id="users-tbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="modal-edit-user-role" class="modal">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <h3 id="edit-role-title">Editar Rol de Usuario</h3>
+            <form id="edit-role-form">
+                <input type="hidden" id="edit-role-user-id">
+                <label for="edit-user-role-select">Nuevo Rol:</label>
+                <select id="edit-user-role-select" required>
+                    <option value="contador">Contador</option>
+                    <option value="admin">Administrador</option>
+                </select>
+                <button type="submit">Guardar Rol</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let USER_ROLE = null; // Variable global para el rol
+        let USER_ID = null;   // Variable global para el ID de usuario
+        const form = document.getElementById('cliente-form');
+        const inputRfc = document.getElementById('rfc');
+        const inputNombre = document.getElementById('nombre');
+        const selectRegimen = document.getElementById('regimen');
+        const inputEmail = document.getElementById('email');
+        const pMensaje = document.getElementById('mensaje');
+        const checkPresentaDiot = document.getElementById('presenta-diot');
+        const btnImportar = document.getElementById('btn-importar-csv');
+        const btnDescargarLayout = document.getElementById('btn-descargar-layout');
+        const inputCsv = document.getElementById('csv-file-input');
+        const btnRestaurarBackup = document.getElementById('btn-restaurar-backup');
+        const btnCrearBackup = document.getElementById('btn-crear-backup');
+        const tbody = document.getElementById('clientes-tbody');
+
+        // --- ¡NUEVO! Elementos de Modales y Menú ---
+        const modals = document.querySelectorAll('.modal');
+        const btnShowAddClient = document.getElementById('btn-show-add-client');
+        const btnShowImport = document.getElementById('btn-show-import');
+        const btnShowAdmin = document.getElementById('btn-show-admin');
+        const btnShowConfig = document.getElementById('btn-show-config');
+        const btnShowUsers = document.getElementById('btn-show-users');
+        const btnShowScorecard = document.getElementById('btn-show-scorecard');
+
+        // --- FUNCIÓN 1: Manejar el envío del formulario ---
+        // (Esta función no cambia)
+        async function handleSubmit(e) {
+            e.preventDefault(); 
+            const cliente = {
+                rfc: inputRfc.value,
+                nombre: inputNombre.value,
+                regimen: selectRegimen.value,
+                email: inputEmail.value,
+                presenta_diot: checkPresentaDiot.checked,
+            };
+            const resultado = await window.api.crearCliente(cliente);
+
+            if (resultado.success) {
+                pMensaje.textContent = `¡Cliente "${cliente.nombre}" guardado!`;
+                form.reset();
+                cargarClientes(); // Recargamos la lista
+                setTimeout(() => { document.getElementById('modal-add-client').style.display = 'none'; }, 1500);
+            } else {
+                pMensaje.textContent = `Error: ${resultado.message}`;
+                pMensaje.style.color = 'red';
+            }
+            setTimeout(() => { pMensaje.textContent = ''; pMensaje.style.color = 'green'; }, 3000);
+        }
+
+        // --- FUNCIÓN 2: Cargar y mostrar todos los clientes ---
+        async function cargarClientes() {
+            // --- LÓGICA MEJORADA PARA CARGAR CLIENTES SEGÚN ROL ---
+            const clientes = (USER_ROLE === 'admin')
+                ? await window.api.obtenerClientes() // Admin ve todos
+                : await window.api.obtenerClientesPorUsuario(USER_ID); // Contador ve solo los asignados
+
+            tbody.innerHTML = '';
+            for (const cliente of clientes) {
+                const tr = document.createElement('tr');
+                
+                tr.dataset.clienteId = cliente.id; 
+                tr.dataset.clienteNombre = cliente.nombre_completo;
+                tr.dataset.clienteRegimen = cliente.regimen; // Guardamos el régimen aquí también
+                
+                // --- 2. REEMPLAZAMOS EL 'tr.innerHTML' ---
+                // Ahora tiene 5 columnas (<td>), la última con el botón
+                tr.innerHTML = `
+                    <td>${cliente.id}</td>
+                    <td>${cliente.rfc}</td>
+                    <td>${cliente.nombre_completo}</td>
+                    <td>${cliente.regimen.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}</td>
+                    <td>${cliente.email}</td>
+                    <td>
+                        ${USER_ROLE === 'admin' ? `<button class="btn-permissions" data-id="${cliente.id}" data-nombre="${cliente.nombre_completo}" title="Gestionar Accesos">Permisos</button>` : ''}
+                        <button class="btn-backup-cliente" data-rfc="${cliente.rfc}" title="Backup Individual">Backup</button>
+                        <button class="btn-restore-cliente" data-rfc="${cliente.rfc}" title="Restaurar Individual">Restaurar</button>
+                        <button class="btn-delete" data-id="${cliente.id}" data-rfc="${cliente.rfc}" data-nombre="${cliente.nombre_completo}">
+                            Eliminar
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            }
+        }
+
+        // --- 3. REEMPLAZAMOS TODA LA FUNCIÓN 'handleTablaClick' ---
+        async function handleTablaClick(e) {
+            const target = e.target;
+            
+            // CASO 1: Se hizo clic en el botón "Eliminar"
+            if (target.classList.contains('btn-delete')) {
+                const boton = target;
+                const id = boton.dataset.id;
+                const rfc = boton.dataset.rfc;
+                const nombre = boton.dataset.nombre;
+
+                // Pedimos confirmación
+                const confirmado = confirm(`¿Estás seguro de que deseas eliminar a "${nombre}"?\n\nEsta acción NO se puede deshacer y borrará todas sus carpetas y archivos XML.`);
+                
+                if (confirmado) {
+                    console.log(`Eliminando cliente ID: ${id}, RFC: ${rfc}`);
+                    // Llamamos al "puente" para que le diga a main.js que borre
+                    const resultado = await window.api.eliminarCliente(id, rfc);
+                    
+                    if (resultado.success) {
+                        alert('Cliente eliminado con éxito.');
+                        cargarClientes(); // Recargamos la lista
+                    } else {
+                        alert(`Error al eliminar: ${resultado.message}`);
+                    }
+                }
+            }
+            // CASO 2: Clic en Backup Individual
+            else if (target.classList.contains('btn-backup-cliente')) {
+                const rfc = target.dataset.rfc;
+                alert(`Iniciando backup para ${rfc}...`);
+                const resultado = await window.api.crearBackupCliente(rfc);
+                alert(resultado.message);
+            }
+            // --- ¡NUEVO! CASO 3: Clic en Restaurar Individual ---
+            else if (target.classList.contains('btn-restore-cliente')) {
+                const rfc = target.dataset.rfc;
+                const confirmado = confirm(`¡ATENCIÓN!\n\nEsto sobreescribirá los archivos XML para el cliente ${rfc} con los del archivo de respaldo.\n\n¿Deseas continuar?`);
+                if (confirmado) {
+                    const resultado = await window.api.restaurarBackupCliente(rfc);
+                    alert(resultado.message);
+                    if (resultado.success) {
+                        // Opcional: recargar la ventana de cálculo si está abierta para este cliente
+                        // O simplemente pedir al usuario que la reabra.
+                        alert("Se recomienda cerrar y volver a abrir la ventana de cálculo de este cliente si estaba abierta.");
+                    }
+                }
+            } 
+            // --- ¡NUEVO! CASO 4: Clic en Permisos ---
+            else if (target.classList.contains('btn-permissions')) {
+                const clienteId = target.dataset.id;
+                const clienteNombre = target.dataset.nombre;
+                const modal = document.getElementById('modal-permissions');
+                const title = document.getElementById('permissions-title');
+                const userListDiv = document.getElementById('permissions-user-list');
+                const btnSave = document.getElementById('btn-save-permissions');
+
+                title.textContent = `Gestionar Acceso para: ${clienteNombre}`;
+                userListDiv.innerHTML = 'Cargando...';
+                modal.style.display = 'block';
+
+                // Guardar el clienteId en el botón para usarlo después
+                btnSave.dataset.clienteId = clienteId;
+
+                // Cargar usuarios y permisos
+                const usuarios = await window.api.obtenerUsuarios();
+                const permisosActuales = await window.api.obtenerPermisosPorCliente(clienteId);
+
+                let userListHTML = '';
+                usuarios.forEach(user => {
+                    const tieneAcceso = permisosActuales.includes(user.id);
+                    userListHTML += `
+                        <div>
+                            <input type="checkbox" id="user-${user.id}" data-user-id="${user.id}" ${tieneAcceso ? 'checked' : ''}>
+                            <label for="user-${user.id}">${user.usuario}</label>
+                        </div>`;
+                });
+                userListDiv.innerHTML = userListHTML || '<p>No hay otros usuarios para asignar.</p>';
+            }
+            // CASO 5: Se hizo clic en cualquier otra parte de la fila
+            else {
+                const fila = target.closest('tr');
+                if (!fila) return; // Si no se hizo clic en una fila, no hagas nada
+
+                const clienteId = fila.dataset.clienteId;
+                const clienteNombre = fila.dataset.clienteNombre;
+                const clienteRegimen = fila.dataset.clienteRegimen;
+                
+                console.log(`Abriendo cálculo para cliente ID: ${clienteId}`);
+                window.api.abrirVentanaCalculo(clienteId, clienteNombre, clienteRegimen);
+            }
+        }
+        // --- FIN DEL REEMPLAZO ---
+
+        // --- ¡NUEVA FUNCIÓN! Manejar la importación de CSV ---
+        function handleImportClick() {
+            inputCsv.click(); // Abre el diálogo de selección de archivo
+        }
+
+        async function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const pMensajeImportar = document.getElementById('mensaje-importar');
+            pMensajeImportar.textContent = 'Procesando archivo...';
+            pMensajeImportar.style.color = 'blue';
+
+            const text = await file.text();
+            const lines = text.split(/\r?\n/).filter(line => line.trim() !== '');
+            if (lines.length < 2) {
+                pMensajeImportar.textContent = 'Error: El archivo CSV está vacío o no tiene datos.';
+                pMensajeImportar.style.color = 'red';
+                return;
+            }
+
+            const headers = lines[0].split(',').map(h => h.trim());
+            const clientes = [];
+            for (let i = 1; i < lines.length; i++) {
+                const values = lines[i].split(',');
+                const cliente = {};
+                headers.forEach((header, index) => {
+                    cliente[header] = values[index] ? values[index].trim() : '';
+                });
+                clientes.push(cliente);
+            }
+
+            const resultado = await window.api.importarClientesCsv(clientes);
+            if (resultado.success) {
+                pMensajeImportar.textContent = `Importación completa: ${resultado.importados} clientes añadidos, ${resultado.omitidos} omitidos (duplicados).`;
+                pMensajeImportar.style.color = 'green';
+                cargarClientes(); // Recargar la lista para ver los nuevos clientes
+            } else {
+                pMensajeImportar.textContent = `Error durante la importación.`;
+                pMensajeImportar.style.color = 'red';
+            }
+            setTimeout(() => { pMensajeImportar.textContent = ''; }, 5000);
+        }
+
+        // --- ¡NUEVA FUNCIÓN! Manejar la descarga del layout ---
+        async function handleDescargarLayoutClick() {
+            // Simplemente le pedimos al backend que inicie la descarga.
+            await window.api.descargarLayoutCsv();
+        }
+
+        // --- ¡NUEVA FUNCIÓN! Manejar la creación de la copia de seguridad ---
+        async function handleCrearBackupClick() {
+            const pMensajeBackup = document.getElementById('mensaje-backup');
+            pMensajeBackup.textContent = 'Creando copia de seguridad, por favor espera...';
+            pMensajeBackup.style.color = 'blue';
+
+            const resultado = await window.api.crearBackup();
+            if (resultado.success) {
+                pMensajeBackup.textContent = resultado.message;
+                pMensajeBackup.style.color = 'green';
+            } else {
+                pMensajeBackup.textContent = resultado.message;
+                pMensajeBackup.style.color = 'red';
+            }
+        }
+
+        // --- ¡NUEVA FUNCIÓN! Manejar la restauración de la copia de seguridad ---
+        async function handleRestaurarBackupClick() {
+            const pMensajeBackup = document.getElementById('mensaje-backup');
+            const confirmado = confirm(
+                '¡ADVERTENCIA!\n\n' +
+                'Restaurar una copia de seguridad reemplazará TODOS los datos actuales (clientes, cálculos, XMLs).\n\n' +
+                'Esta acción no se puede deshacer. ¿Estás seguro de que deseas continuar?'
+            );
+
+            if (!confirmado) {
+                pMensajeBackup.textContent = 'Restauración cancelada.';
+                pMensajeBackup.style.color = 'gray';
+                return;
+            }
+
+            pMensajeBackup.textContent = 'Restaurando copia de seguridad, por favor espera...';
+            pMensajeBackup.style.color = 'blue';
+
+            const resultado = await window.api.restaurarBackup();
+            pMensajeBackup.textContent = resultado.message;
+            pMensajeBackup.style.color = resultado.success ? 'green' : 'red';
+        }
+
+        // --- ¡NUEVO! Guardar los permisos de la modal ---
+        async function handleSavePermissions() {
+            const btn = document.getElementById('btn-save-permissions');
+            const clienteId = btn.dataset.clienteId;
+            const checkboxes = document.querySelectorAll('#permissions-user-list input[type="checkbox"]');
+            
+            const permisos = {};
+            checkboxes.forEach(cb => {
+                permisos[cb.dataset.userId] = cb.checked;
+            });
+
+            const resultado = await window.api.actualizarPermisos({ clienteId, permisos });
+            alert(resultado.message);
+            if (resultado.success) {
+                document.getElementById('modal-permissions').style.display = 'none';
+            }
+        }
+
+        // --- ¡NUEVO! Funciones para gestionar usuarios ---
+        async function cargarYMostrarUsuarios() {
+            const usersTbody = document.getElementById('users-tbody');
+            usersTbody.innerHTML = '<tr><td colspan="3">Cargando...</td></tr>';
+            try {
+                const usuarios = await window.api.obtenerUsuarios();
+                usersTbody.innerHTML = '';
+                if (usuarios.length === 0) {
+                    usersTbody.innerHTML = '<tr><td colspan="3">No hay otros usuarios registrados.</td></tr>';
+                    return;
+                }
+                usuarios.forEach(user => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${user.usuario}</td>
+                        <td>${user.modulo_permitido.charAt(0).toUpperCase() + user.modulo_permitido.slice(1)}</td>
+                        <td>
+                            <button class="btn-edit-role" data-id="${user.id}" data-usuario="${user.usuario}" data-rol="${user.modulo_permitido}">Editar Rol</button>
+                            <button class="btn-delete-user" data-id="${user.id}" data-usuario="${user.usuario}">Eliminar</button>
+                        </td>
+                    `;
+                    usersTbody.appendChild(tr);
+                });
+            } catch (error) {
+                usersTbody.innerHTML = `<tr><td colspan="3" style="color: red;">Error al cargar usuarios: ${error.message}</td></tr>`;
+            }
+        }
+
+        async function handleUserFormSubmit(e) {
+            e.preventDefault();
+            const userForm = document.getElementById('user-form');
+            const inputUser = document.getElementById('new-username');
+            const inputPass = document.getElementById('new-password');
+            const selectRole = document.getElementById('new-user-role');
+            const pMensaje = document.getElementById('mensaje-user-form');
+
+            const resultado = await window.api.crearUsuario({ usuario: inputUser.value, contrasena: inputPass.value, role: selectRole.value });
+            pMensaje.textContent = resultado.message;
+            pMensaje.style.color = resultado.success ? 'green' : 'red';
+
+            if (resultado.success) {
+                userForm.reset();
+                cargarYMostrarUsuarios(); // Recargar la lista
+            }
+            setTimeout(() => { pMensaje.textContent = ''; }, 3000);
+        }
+
+        async function handleUsersTableClick(e) {
+            const target = e.target;
+            if (target.classList.contains('btn-delete-user')) {
+                const id = target.dataset.id;
+                const usuario = target.dataset.usuario;
+                if (confirm(`¿Estás seguro de que deseas eliminar al usuario "${usuario}"?`)) {
+                    const resultado = await window.api.eliminarUsuario(id);
+                    alert(resultado.message);
+                    cargarYMostrarUsuarios();
+                }
+            } else if (target.classList.contains('btn-edit-role')) {
+                const id = target.dataset.id;
+                const usuario = target.dataset.usuario;
+                const rolActual = target.dataset.rol;
+
+                document.getElementById('edit-role-title').textContent = `Editar Rol para: ${usuario}`;
+                document.getElementById('edit-role-user-id').value = id;
+                document.getElementById('edit-user-role-select').value = rolActual;
+                document.getElementById('modal-edit-user-role').style.display = 'block';
+            }
+        }
+
+        async function handleEditRoleFormSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-role-user-id').value;
+            const role = document.getElementById('edit-user-role-select').value;
+
+            const resultado = await window.api.editarRolUsuario({ id, role });
+            alert(resultado.message);
+            if (resultado.success) {
+                document.getElementById('modal-edit-user-role').style.display = 'none';
+                cargarYMostrarUsuarios();
+            }
+        }
+
+
+        // --- ¡NUEVO! Recibir y almacenar el rol del usuario ---
+        window.api.recibirSessionData((data) => {
+            console.log("Datos de sesión recibidos:", data);
+            USER_ROLE = data.role || 'contador'; // Fallback a contador si no viene rol
+            USER_ID = data.id || null;
+            if (USER_ROLE === 'admin') {
+                btnShowUsers.style.display = 'inline-block';
+                btnShowConfig.style.display = 'inline-block';
+                btnShowAdmin.style.display = 'inline-block';
+            }
+            // Para el rol 'contador', los botones extra permanecen ocultos por defecto.
+            cargarClientes(); // Volver a cargar clientes con el rol correcto
+        });
+
+        // --- ¡NUEVO! Lógica para abrir y cerrar modales ---
+        btnShowAddClient.addEventListener('click', () => document.getElementById('modal-add-client').style.display = 'block');
+        btnShowImport.addEventListener('click', () => document.getElementById('modal-import').style.display = 'block');
+        btnShowAdmin.addEventListener('click', () => document.getElementById('modal-admin').style.display = 'block');
+        btnShowUsers.addEventListener('click', () => { document.getElementById('modal-users').style.display = 'block'; cargarYMostrarUsuarios(); });
+        btnShowScorecard.addEventListener('click', () => window.api.abrirVentanaScorecard({ role: USER_ROLE, id: USER_ID }));
+        btnShowConfig.addEventListener('click', () => window.api.abrirVentanaConfiguracion());
+
+        modals.forEach(modal => {
+            modal.querySelector('.close-button').addEventListener('click', () => {
+                modal.style.display = 'none';
+            });
+        });
+
+        window.addEventListener('click', (event) => {
+            modals.forEach(modal => {
+                if (event.target == modal) {
+                    modal.style.display = 'none';
+                }
+            });
+        });
+
+        // --- ¡NUEVO! Lógica para la barra de búsqueda ---
+        const searchInput = document.getElementById('search-input');
+        searchInput.addEventListener('keyup', () => {
+            const filter = searchInput.value.toUpperCase();
+            const rows = tbody.getElementsByTagName('tr');
+            for (let i = 0; i < rows.length; i++) {
+                const rfcTd = rows[i].getElementsByTagName('td')[1]; // Columna de RFC
+                const nombreTd = rows[i].getElementsByTagName('td')[2]; // Columna de Nombre
+                if (rfcTd || nombreTd) {
+                    const textValue = (rfcTd.textContent || rfcTd.innerText) + (nombreTd.textContent || nombreTd.innerText);
+                    rows[i].style.display = textValue.toUpperCase().indexOf(filter) > -1 ? "" : "none";
+                }
+            }
+        });
+
+        // --- INICIO: Asignamos los eventos ---
+        form.addEventListener('submit', handleSubmit);
+        tbody.addEventListener('click', handleTablaClick);
+        btnImportar.addEventListener('click', handleImportClick);
+        btnDescargarLayout.addEventListener('click', handleDescargarLayoutClick);
+        inputCsv.addEventListener('change', handleFileSelect);
+        btnCrearBackup.addEventListener('click', handleCrearBackupClick);
+        btnRestaurarBackup.addEventListener('click', handleRestaurarBackupClick);
+        document.getElementById('btn-save-permissions').addEventListener('click', handleSavePermissions);
+        document.getElementById('user-form').addEventListener('submit', handleUserFormSubmit);
+        document.getElementById('users-tbody').addEventListener('click', handleUsersTableClick);
+        document.getElementById('edit-role-form').addEventListener('submit', handleEditRoleFormSubmit);
+    </script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+{
+  "name": "mi-app-impuestos",
+  "version": "1.0.0",
+  "description": "Aplicación de escritorio para el cálculo de impuestos y gestión de facturas XML.",
+  "main": "main.js",
+  "scripts": {
+    "start:desktop": "electron .",
+    "dist": "cross-env GYP_DEFINES=\"node_with_ltcg=false\" electron-builder",
+    "server": "nodemon server/index.js",
+    "client": "npm run dev --prefix client",
+    "dev": "concurrently \"npm run server\" \"npm run client\""
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "adm-zip": "^0.5.16",
+    "cors": "^2.8.5",
+    "exceljs": "^4.4.0",
+    "express": "^4.21.2",
+    "multer": "^1.4.5-lts.1",
+    "pdf-parse": "^1.1.1",
+    "pdf2json": "^4.0.0",
+    "pg": "^8.16.3",
+    "sqlite3": "^5.1.7",
+    "xml2js": "^0.6.2"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "cross-env": "^7.0.3",
+    "dotenv": "^16.4.5",
+    "electron": "^39.0.0",
+    "electron-builder": "^24.13.3",
+    "nodemon": "^3.1.4"
+  },
+  "build": {
+    "appId": "com.tuempresa.miappimpuestos",
+    "productName": "Mi App Impuestos",
+    "mac": {
+      "category": "public.app-category.finance",
+      "icon": "build/icon.icns",
+      "target": "dmg"
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        "nsis"
+      ],
+      "arch": "x64"
+    },
+    "files": [
+      "**/*",
+      "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}"
+    ]
+  }
+}
